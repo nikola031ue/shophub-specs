@@ -19,8 +19,10 @@
   Secret works on a later pass.
 - Read position above the head (0.4.1): a Wallet whose `scannedThroughBlock` is greater than the
   current head gets `lastError = CursorAheadOfChain` and is left out of the pass; the value is
-  kept. It is never reset automatically: an admin clears `status.payments`, and the Wallet then
-  starts at the confirmed head (transfers before that are not read).
+  kept. The error clears itself with the first advance after the chain passes the position (a
+  confirmed block above it); blocks up to the position are not read. An admin can instead clear
+  `status.payments`: the Wallet then starts at the confirmed head (transfers before that are not
+  read). An endpoint more than 6 blocks behind also causes it, until that endpoint catches up.
 - No RPC Secret: `lastError = RPCCredentialsMissing`. No `tokenAddress`: the watcher idles.
 - The watcher writes only `status.payments`. The **Wallet controller** derives `PaymentsWatching`
   from it every minute: `TokenNotConfigured`, `Starting`, the watcher's `lastError`, **`Stalled`**

@@ -488,7 +488,7 @@ denied; a status with an older `observedGeneration` maps to "being prepared".
       and on a public Sepolia node;
     - delete through ShopHub: 202 at 19:19:52, 404 at 19:19:57; nothing left in `shops`; no
       operator errors; signed out, cookie jar deleted.
-- [ ] T025 Live payments with the maintainer in the browser (M4 wallets): quickstart Scenarios 3
+- [X] T025 Live payments with the maintainer in the browser (M4 wallets): quickstart Scenarios 3
   (pay, FR-005a refusal), 4 (wrong amount, wrong account, duplicate) and 5 (expiry on a `high`
   shop, then a late payment); record SC-001, SC-002, SC-003 timings here.
 
@@ -537,9 +537,10 @@ denied; a status with an older `observedGeneration` maps to "being prepared".
       12233175 at 23:39:24; the shop recorded it at 23:40:45.5 (81.5 s after the block). `Paid`
       with the same tx on all 3 copies; nothing waiting; no unmatched payments; Item 2 stays 4;
       A 994.75, C 5.25 mUSDT (3.00 + 2.25).
-    - **SC-001: pending** the maintainer's Confirm and Paid times (the message held placeholders).
-      The page polls every 5 s, so it showed Paid by about 23:40:50.5 if it was open; SC-001's
-      2 minutes hold if Confirm was at or after about 23:38:50.5 UTC (00:38:50 local).
+    - **SC-001, 2 minutes from Confirm to Paid: met within a bound, not timed to the second.**
+      MetaMask Activity shows Submitted 12:39 am local, so 00:39:00 at the earliest (and the block
+      is at 00:39:24). Recorded Paid at 00:40:45.5: at most 105.5 s, or 110.5 s with the page's 5 s
+      poll. Assumes Submitted is the Confirm click (slack 9.5 s); Paid on the page wasn't timed.
   - **Not observed live** (maintainer ended the live tests, 2026-11-29). 4.1, 4.2 and the 10 mUSDT
     to B were reported sent, but neither Sepolia endpoint had them (B never sent a transaction).
     Tests at `v0.3.0`, PostgreSQL and Redis; each rule was broken on both stores and the named
@@ -569,6 +570,17 @@ denied; a status with an older `observedGeneration` maps to "being prepared".
 - [ ] T027 Secret sweep (quickstart Scenario 10, SC-008) including the RPC URL and every
   `<shop>-internal` token, run before any shop is deleted; clean up test shops through the panel.
 
+  Progress:
+  - **Scenario 8 (2026-11-28 23:49 UTC, hand attempt):** bare `kubectl delete shop sryrc3a77a` refused
+    with the guard's message. Unchanged: Shop UID, generation, no deletion mark; admin, internal
+    and Redis Secrets; volume, Deployment, Wallet, channel; items, orders and the admin password
+    hash (digests); all 3 copies serve. The policy's real name is `shop-operator-shop-delete-guard`.
+  - **Sweep 1 (23:49 UTC):** 18 values (plain and base64) incl. the RPC URL, its key part and the
+    shop's internal token: **0 matches** in 6 repositories' histories and files, logs (current and
+    previous containers), resources, Helm releases and API responses. A public value was found
+    where expected (control). Not searchable: the shop admin password the maintainer set
+    themselves, the rotated RPC key, deleted test owners' passwords.
+
 **Checkpoint**: all scenarios recorded. Commit (spec repo).
 
 ---
@@ -581,6 +593,20 @@ denied; a status with an older `observedGeneration` maps to "being prepared".
 - [ ] T029 Self-review of all 005 PRs (findings with file and issue); plan.md "Deferred
   follow-ups" for anything left; spec.md limits checked against T025–T027; status Implemented
   after the maintainer's OK.
+
+  Findings for the self-review (decisions are the maintainer's):
+
+  | # | Finding | Proposal |
+  |---|---|---|
+  | G-1 | 3 admin labels untested | **Fix**: small page test in `shop` |
+  | G-2 | duplicate and late not tested through HTTP | **Fix**: one API test per store |
+  | G-3 | real page against real backend, MetaMask | **Defer**: needs a browser test setup; two live payments and a live order page exist |
+  | G-4 | real watcher with real shop for unmatched transfers | **Defer**: a cross-repository test; both sides are tested against the contract |
+  | G-5 | DEV-1's limit not tested | **Defer**: depends on real block times; measured live |
+  | K-1 | the chain id is checked only on a new connection | **Known limitation** (maintainer): an endpoint that changes chain behind the same URL goes unnoticed until the operator restarts or the URL changes |
+  | K-2 | `CursorAheadOfChain` text said it stays until cleared | **Fixed** in shop-operator #13 and contracts/operator.md; behaviour unchanged |
+  | K-3 | while `CursorAheadOfChain` lasts, its message holds the head, so status is rewritten every pass | **Defer**: noise only |
+  | K-4 | quickstart 8 names the policy `shophub-shop-delete-guard` | **Fix** in T028 |
 
 ---
 
