@@ -357,6 +357,10 @@ three statuses and the paid order's transaction link.
   The confirmations stay at 6: fewer would weaken "final enough" for paid orders. The margin is
   69 s, less request time: five missed Sepolia slots (12 s each) still fit in an otherwise worst
   case. Beyond that the order only expires later; FR-011 still holds.
+- **DEV-2 (maintainer, 2026-11-29): the live payment to the old address after a wallet change
+  (quickstart Scenario 7, User Story 3) is waived.** In the live run the waiting order is settled by
+  expiry instead of payment. Observed live: D-6, D-5, new orders on the new address, and D-1's
+  hold on the old wallet. Not observed live: a payment to the old address marking its order Paid.
 
 ## Assumptions
 

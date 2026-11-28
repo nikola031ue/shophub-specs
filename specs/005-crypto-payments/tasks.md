@@ -604,7 +604,7 @@ denied; a status with an older `observedGeneration` maps to "being prepared".
   | G-4 | real watcher with real shop for unmatched transfers | **Defer**: a cross-repository test; both sides are tested against the contract |
   | G-5 | DEV-1's limit not tested | **Defer**: depends on real block times; measured live |
   | K-1 | the chain id is checked only on a new connection | **Known limitation** (maintainer): an endpoint that changes chain behind the same URL goes unnoticed until the operator restarts or the URL changes |
-  | K-2 | `CursorAheadOfChain` text said it stays until cleared | **Fixed** in shop-operator #13 and contracts/operator.md; behaviour unchanged |
+  | K-2 | `CursorAheadOfChain` text said it stays until cleared | **Fixed** in shop-operator #13 (merged `c72323b`, unreleased: the live message is still the old one) and contracts/operator.md; behaviour unchanged |
   | K-3 | while `CursorAheadOfChain` lasts, its message holds the head, so status is rewritten every pass | **Defer**: noise only |
   | K-4 | quickstart 8 names the policy `shophub-shop-delete-guard` | **Fix** in T028 |
 
