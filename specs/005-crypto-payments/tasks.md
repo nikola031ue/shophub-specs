@@ -526,14 +526,42 @@ denied; a status with an older `observedGeneration` maps to "being prepared".
       **97.5 s**, limit 60 s. Cause by design: FR-011 holds expiry until the delivered chain
       progress passes the deadline, and 6 confirmations (about 72 s) plus the 12 s poll and the
       15 s expiry job can't fit in 60 s. The returned-once part holds. Decision (maintainer,
-      2026-11-28): limit raised to 2 minutes, confirmations stay 6; spec DEV-1. Against the new
+      2026-11-28): limit raised to 2, then 3 minutes, confirmations stay 6; spec DEV-1. Against the new
       limit 97.5 s passes.
   - **Late payment (Scenario 5): not done.** The maintainer's transaction `0x904c81a8…0d39`
     (block 12233097, 2026-11-28 23:22:00 UTC) sent 0.00025 **ETH** from A to C, not mUSDT: no mUSDT
-    Transfer, A still 997, C still 3.000000. The shop rightly recorded nothing. To be redone with
-    a later expired order (Scenario 6's unpaid one).
+    Transfer, A still 997, C still 3.000000. The shop rightly recorded nothing.
   - **Order `KT5ZXGG6BE`** for Scenario 4 (1 × Item 2, 2.25, A to C): created 23:26:39.6, deadline
     23:56:39.6 UTC, the only waiting order, Item 2 stock 5 to 4.
+    - **Paid** with "Pay with MetaMask" (checked 23:40:52 UTC): tx `0x1d1b17ed…e816`, block
+      12233175 at 23:39:24; the shop recorded it at 23:40:45.5 (81.5 s after the block). `Paid`
+      with the same tx on all 3 copies; nothing waiting; no unmatched payments; Item 2 stays 4;
+      A 994.75, C 5.25 mUSDT (3.00 + 2.25).
+    - **SC-001: pending** the maintainer's Confirm and Paid times (the message held placeholders).
+      The page polls every 5 s, so it showed Paid by about 23:40:50.5 if it was open; SC-001's
+      2 minutes hold if Confirm was at or after about 23:38:50.5 UTC (00:38:50 local).
+  - **Not observed live** (maintainer ended the live tests, 2026-11-29). 4.1, 4.2 and the 10 mUSDT
+    to B were reported sent, but neither Sepolia endpoint had them (B never sent a transaction).
+    Tests at `v0.3.0`, PostgreSQL and Redis; each rule was broken on both stores and the named
+    tests failed (12 of 12 pass unbroken):
+
+    | Case | Tests that fail without the rule |
+    |---|---|
+    | 4.1 wrong amount | `WrongTransfersAreRecordedWithTheirReason`, `DeliveredTransfersPayOrdersAndAreRecordedOnce` (HTTP) |
+    | 4.2 unknown account | `WrongTransfersAreRecordedWithTheirReason`, `AdminSeesPaymentStatusAndUnmatchedTransfers` (HTTP) |
+    | 4.3b duplicate | `WrongTransfersAreRecordedWithTheirReason`, `ConcurrentDeliveriesPayOnce` |
+    | late, order Expired | `APaymentAfterExpiryIsRecordedLateAndChangesNothing` |
+    | late, order still waiting | `WrongTransfersAreRecordedWithTheirReason` |
+    | 3.3 second order | listed above under FR-005a (one exception on PostgreSQL) |
+
+    **Gaps (no test):**
+    - G-1 admin labels "Unknown account", "After the order expired" and "Order already paid"
+      (only "Wrong amount" is tested);
+    - G-2 duplicate and late through the HTTP API (store level only);
+    - G-3 the real page against the real backend, including the 3.3 link and MetaMask;
+    - G-4 a real shop app behind the real watcher: the operator tests use a fake shop, the shop
+      tests post the deliveries themselves. Live, only exact payments went through both;
+    - G-5 the DEV-1 time limit (one live measurement, 97.5 s).
 - [ ] T026 Live paths: quickstart Scenarios 6 (operator scaled to 0 for 15 min, hand change
   recorded), 7 (wallet change with a waiting order: D-6 within 5 s, D-5, D-1 hold and release),
   8 (`kubectl delete shop` denied by the guard, hand attempt recorded) and 9 (delete through

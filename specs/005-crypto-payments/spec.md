@@ -106,7 +106,7 @@ is Expired and every item's stock is back to its earlier value, exactly once.
 **Acceptance Scenarios**:
 
 1. **Given** an order waiting for payment, **When** the payment window (30 minutes) passes with no
-   matching payment, **Then** within 2 minutes it is Expired and its stock is returned (DEV-1).
+   matching payment, **Then** within 3 minutes it is Expired and its stock is returned (DEV-1).
 2. **Given** an order that expired, **When** the platform restarts or two copies of the shop check
    at the same time, **Then** its stock is returned only once.
 3. **Given** an order that was paid just before the window ended, **When** the window passes,
@@ -322,7 +322,7 @@ three statuses and the paid order's transaction link.
   transfers of the wrong token, amount, address or paying account, or duplicates, mark an order
   Paid; 0 accounts ever hold two waiting orders in one shop. Checked by
   automated tests on a local chain for each case.
-- **SC-003**: Unpaid orders are Expired within 2 minutes after their deadline (DEV-1; was 1
+- **SC-003**: Unpaid orders are Expired within 3 minutes after their deadline (DEV-1; was 1
   minute), while the platform is keeping up with the chain (FR-011), and their stock is
   back exactly once, also with 3 copies of the shop and across a restart.
 - **SC-004**: After the platform or its chain connection has been down for up to 1 hour,
@@ -340,8 +340,8 @@ three statuses and the paid order's transaction link.
 
 ### Deviations
 
-- **DEV-1 (maintainer, 2026-11-28): SC-003 and User Story 2 scenario 1 raised from 1 to 2
-  minutes.** The original minute contradicts FR-011: an order may expire only once the chain has
+- **DEV-1 (maintainer, 2026-11-28): SC-003 and User Story 2 scenario 1 raised from 1 to 3
+  minutes** (first set to 2, then 3 for margin). The original minute contradicts FR-011: an order may expire only once the chain has
   been read past its deadline, and only confirmed blocks are read. Found live in T025: order
   `051R6DFFZ2` expired 97.5 s after its deadline. The math:
 
@@ -355,8 +355,8 @@ three statuses and the paid order's transaction link.
   | **Worst case without missed slots** | **111 s** |
 
   The confirmations stay at 6: fewer would weaken "final enough" for paid orders. The margin is
-  9 s, less request time, so one missed Sepolia slot (12 s more) in an otherwise worst case
-  exceeds 2 minutes. The order then only expires later; FR-011 still holds.
+  69 s, less request time: five missed Sepolia slots (12 s each) still fit in an otherwise worst
+  case. Beyond that the order only expires later; FR-011 still holds.
 
 ## Assumptions
 
