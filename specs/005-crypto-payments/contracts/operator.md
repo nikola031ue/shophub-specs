@@ -13,6 +13,14 @@
 - A shop that fails (timeout 5 s, non-2xx) keeps its cursor and gets `status.payments.lastError =
   ShopUnreachable`; others go on.
 - Provider errors: back off (12 s → 2 min), `lastError = ProviderError`; no cursor moves.
+- Wrong chain (operator 0.4.1): on every new connection `eth_chainId` must equal
+  `--payments-chain-id`; otherwise every Wallet gets `lastError = WrongChain` (message: both ids and
+  the host), nothing is read, no cursor moves, and the connection isn't kept, so a corrected
+  Secret works on a later pass.
+- Read position above the head (0.4.1): a Wallet whose `scannedThroughBlock` is greater than the
+  current head gets `lastError = CursorAheadOfChain` and is left out of the pass; the value is
+  kept. It is never reset automatically: an admin clears `status.payments`, and the Wallet then
+  starts at the confirmed head (transfers before that are not read).
 - No RPC Secret: `lastError = RPCCredentialsMissing`. No `tokenAddress`: the watcher idles.
 - The watcher writes only `status.payments`. The **Wallet controller** derives `PaymentsWatching`
   from it every minute: `TokenNotConfigured`, `Starting`, the watcher's `lastError`, **`Stalled`**

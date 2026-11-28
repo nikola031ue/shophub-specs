@@ -507,7 +507,17 @@ denied; a status with an older `observedGeneration` maps to "being prepared".
       Transfer event (`from` = A), not on the tx sender.
     - SC-001 (≤ 2 min from Confirm to Paid): 78 s from the block onward; the click-to-block
       time wasn't measured, so SC-001 is **not yet shown**.
-    - FR-005a refusal (step 3.3): not yet confirmed by the maintainer; it leaves no data.
+    - FR-005a refusal (step 3.3): **not observed live** (the maintainer doesn't remember; it leaves
+      no data), so not recorded as passed. Covered by tests (checked 2026-11-28 on a separate
+      checkout of `v0.3.0`; release CI ran all 281 .NET and 35 web tests):
+      - store, PostgreSQL and Redis: `AnAccountHasAtMostOneWaitingOrder` and, over 3 store
+        instances, `ConcurrentCheckoutsWithOneAccountPlaceOneOrder`;
+      - HTTP, both stores: `TheOrderPageShowsWhatToPayAndASecondCheckoutIsRefused` (409, reason
+        `waitingOrder`, the reference, stock untouched);
+      - page: `cart-page.spec.ts` "links to the waiting order…" (backend faked).
+      Run locally: 6 of 6 backend tests pass. With Redis's check and PostgreSQL's unique index
+      removed, 4 fail: all 3 on Redis, the concurrent one on PostgreSQL (its other two still
+      pass without the index; the page test was not mutated).
   - **Order `051R6DFFZ2`** (1 × Item 2, 2.25; created 21:05:26 UTC) was left unpaid and expired
     before Scenario 4 started (checked 2026-11-28). Nothing was sent: A and B nonces 12 and 0,
     C still 3.000000.
@@ -515,8 +525,9 @@ denied; a status with an older `observedGeneration` maps to "being prepared".
     - **SC-003 timing missed:** deadline 21:35:26.2, expired 21:37:03.7 UTC (stock write time):
       **97.5 s**, limit 60 s. Cause by design: FR-011 holds expiry until the delivered chain
       progress passes the deadline, and 6 confirmations (about 72 s) plus the 12 s poll and the
-      15 s expiry job can't fit in 60 s. The returned-once part holds. Decision needed
-      (maintainer): change SC-003's limit or the design.
+      15 s expiry job can't fit in 60 s. The returned-once part holds. Decision (maintainer,
+      2026-11-28): limit raised to 2 minutes, confirmations stay 6; spec DEV-1. Against the new
+      limit 97.5 s passes.
 - [ ] T026 Live paths: quickstart Scenarios 6 (operator scaled to 0 for 15 min, hand change
   recorded), 7 (wallet change with a waiting order: D-6 within 5 s, D-5, D-1 hold and release),
   8 (`kubectl delete shop` denied by the guard, hand attempt recorded) and 9 (delete through

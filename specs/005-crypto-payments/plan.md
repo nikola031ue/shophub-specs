@@ -48,7 +48,7 @@ tests; CI never contacts Sepolia (Principle IV)
 **Project Type**: existing services (operator, web app ×2) + one small contract
 
 **Performance Goals**: Paid ≤ 2 min after MetaMask confirmation (≈ 72 s of confirmations + ≤ 12 s
-poll + delivery); expiry ≤ 1 min after deadline (15 s job); catch-up of 1 h ≤ 5 min
+poll + delivery); expiry ≤ 2 min after deadline (spec DEV-1); catch-up of 1 h ≤ 5 min
 
 **Constraints**: free provider plan (≤ 10 blocks per log query, modest request quota): one
 query per range for all Wallets; no private keys anywhere in the platform; RPC URL only in a

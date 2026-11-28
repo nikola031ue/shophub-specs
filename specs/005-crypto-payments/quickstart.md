@@ -50,7 +50,7 @@ order again. Expected: order states unchanged; the admin "not matched" list show
 
 ## Scenario 5 — Expiry (US2, SC-003)
 
-Place an order (shop on `high`, 3 copies), don't pay. Expected: Expired within 1 min after its
+Place an order (shop on `high`, 3 copies), don't pay. Expected: Expired within 2 min (spec DEV-1) after its
 30-minute deadline; each item's stock back once. Then pay it: recorded `late`, order stays
 Expired, stock unchanged.
 
