@@ -432,8 +432,10 @@ denied; a status with an older `observedGeneration` maps to "being prepared".
       `lastErrorMessage`, `lastErrorTime`;
     - policy and binding `shop-operator-shop-delete-guard` and NetworkPolicy
       `shop-operator-egress` exist;
-    - "Payment watcher started" logs the token, 6 confirmations and range 10. No provider URL or
-      host appears in the logs.
+    - "Payment watcher started" logs the token, 6 confirmations and range 10. At that
+      moment no provider host was logged (the watcher connects only once a Wallet exists).
+      Corrected 2026-11-28: the logs were not read again after the test shop was created, when
+      the host line (`eth-mainnet…`) would have shown the wrong chain.
   - **Test shop** through the ShopHub API (test owner `t024-check@example.test`, password
     generated and never shown): `s2ln27qpad` (standard, light), Wallet
     `0x5aAe…eAed` (public EIP-55 example address).
@@ -480,7 +482,8 @@ denied; a status with an older `observedGeneration` maps to "being prepared".
       never shown), still under operator 0.4.0;
     - `PaymentsWatching=True/Watching` 7 s after the create; the operator logged a connection to
       `eth-sepolia.g.alchemy.com`;
-    - 6 samples over 65 s: read position = head − 6, or − 7 when sampled between a new block and
+    - 6 samples over 65 s: read position = head − 6 in 2, − 7 in 4 (reported as 3 at first);
+      7 is expected when sampled between a new block and
       the next 12 s poll. The head was 12225233 → 12225239, the same on the Secret's endpoint
       and on a public Sepolia node;
     - delete through ShopHub: 202 at 19:19:52, 404 at 19:19:57; nothing left in `shops`; no
@@ -503,7 +506,17 @@ denied; a status with an older `observedGeneration` maps to "being prepared".
       straight to the token. The match works anyway, because the shop matches on the token's
       Transfer event (`from` = A), not on the tx sender.
     - SC-001 (≤ 2 min from Confirm to Paid): 78 s from the block onward; the click-to-block
-      time wasn't measured.
+      time wasn't measured, so SC-001 is **not yet shown**.
+    - FR-005a refusal (step 3.3): not yet confirmed by the maintainer; it leaves no data.
+  - **Order `051R6DFFZ2`** (1 × Item 2, 2.25; created 21:05:26 UTC) was left unpaid and expired
+    before Scenario 4 started (checked 2026-11-28). Nothing was sent: A and B nonces 12 and 0,
+    C still 3.000000.
+    - All 3 copies answer `Expired`, Item 2 stock 5 (4 while waiting), Item 1 stock 3.
+    - **SC-003 timing missed:** deadline 21:35:26.2, expired 21:37:03.7 UTC (stock write time):
+      **97.5 s**, limit 60 s. Cause by design: FR-011 holds expiry until the delivered chain
+      progress passes the deadline, and 6 confirmations (about 72 s) plus the 12 s poll and the
+      15 s expiry job can't fit in 60 s. The returned-once part holds. Decision needed
+      (maintainer): change SC-003's limit or the design.
 - [ ] T026 Live paths: quickstart Scenarios 6 (operator scaled to 0 for 15 min, hand change
   recorded), 7 (wallet change with a waiting order: D-6 within 5 s, D-5, D-1 hold and release),
   8 (`kubectl delete shop` denied by the guard, hand attempt recorded) and 9 (delete through
