@@ -91,7 +91,7 @@ Repos are siblings of `shophub-specs`: `../shop`, `../shop-operator`, `../shophu
     - Sourcify: exact match for creation and runtime (verified 10:54:46 UTC).
   - **README:** address recorded in `contracts/README.md` in shop-operator PR #10 (waiting for
     merge approval). It goes into kube-state in T024.
-- [ ] T005 [MANUAL] **M4 tester wallets**: maintainer prepares MetaMask accounts A and B with
+- [X] T005 [MANUAL] **M4 tester wallets**: maintainer prepares MetaMask accounts A and B with
   Sepolia ETH from a public faucet (quickstart M4). Needed by Phase 4 only.
 
   Progress: A = `0xE3C0…A2Cf`, B = `0x7294…2285` (maintainer, 2026-11-27); B is being funded with
@@ -528,6 +528,12 @@ denied; a status with an older `observedGeneration` maps to "being prepared".
       15 s expiry job can't fit in 60 s. The returned-once part holds. Decision (maintainer,
       2026-11-28): limit raised to 2 minutes, confirmations stay 6; spec DEV-1. Against the new
       limit 97.5 s passes.
+  - **Late payment (Scenario 5): not done.** The maintainer's transaction `0x904c81a8…0d39`
+    (block 12233097, 2026-11-28 23:22:00 UTC) sent 0.00025 **ETH** from A to C, not mUSDT: no mUSDT
+    Transfer, A still 997, C still 3.000000. The shop rightly recorded nothing. To be redone with
+    a later expired order (Scenario 6's unpaid one).
+  - **Order `KT5ZXGG6BE`** for Scenario 4 (1 × Item 2, 2.25, A to C): created 23:26:39.6, deadline
+    23:56:39.6 UTC, the only waiting order, Item 2 stock 5 to 4.
 - [ ] T026 Live paths: quickstart Scenarios 6 (operator scaled to 0 for 15 min, hand change
   recorded), 7 (wallet change with a waiting order: D-6 within 5 s, D-5, D-1 hold and release),
   8 (`kubectl delete shop` denied by the guard, hand attempt recorded) and 9 (delete through
