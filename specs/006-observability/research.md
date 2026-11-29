@@ -130,19 +130,42 @@ Real charts and images, one copy each. Load: 20 requests per second, each a 6-sp
 
 - **Decision**: ConfigMaps with label `grafana_dashboard: "1"` in any namespace; the sidecar may read ConfigMaps only, never Secrets. **Measured**: two per-shop dashboards from `shops` were loaded.
 - The per-shop template is a ConfigMap in the shop-operator chart, mounted into the operator, so a panel change needs a chart release, not an operator release.
-- **Access**: no public route; `kubectl port-forward`. The certificate doesn't cover another host, and without a route nothing is reachable from outside (SC-009). The admin password is a hand-made Secret.
+- **Access**: `https://grafana.localhost` through Traefik. **The certificate change is small**: one more name in the `mkcert` command, the Secret
+  `shophub-tls` recreated by hand (M2), two lines of help text; the current one has `shophub.localhost` and `*.shops.localhost`. No code and no chart change. `grafana.shops.localhost`
+  would need no new certificate, but would share its parent domain with the shops' pages (cookies), so it was rejected. `kubectl port-forward` stays as the fallback.
+- Grafana serves its own `/metrics` without sign-in on the same port, so it would become public with the route: metrics are switched off there (`GF_METRICS_ENABLED=false`, FR-006). No
+  anonymous access, no sign-up, and Grafana's lockout after failed sign-ins stays on. The admin password is a hand-made Secret.
+- Port 443 listens on every interface of this PC (`0.0.0.0:443`, checked), so the sign-in page can be reached from the local network, as ShopHub's already can.
 
 ## R12. Network rules (FR-006)
 
 - Shops: the operator's NetworkPolicy also admits TCP 8082 from Prometheus' pods only. The operator and ShopHub get the same for their metrics ports.
 - `monitoring`: ingress only from within the namespace, plus 4318 (Tempo) from `shops` and `shophub`.
 
-## R13. Retention (FR-021) — needs a decision
+## R13. Retention (FR-021)
 
-- Prometheus has both: 3 days and a size limit. **Loki (on disk) and Tempo can only delete by age**, and the local-path volumes don't enforce their size.
-- **Decision (proposed)**: 3 days for all; `retentionSize` for Prometheus; low ingestion limits for Loki and Tempo; and the cluster's disk alert. "Reaching the size removes the
-  oldest" then holds only for metrics. spec.md FR-021 needs the maintainer's OK for that (a deviation DEV-1), or an object store, which the memory budget wouldn't allow.
+- Prometheus deletes by age and by size. **Loki (on disk) and Tempo can only delete by age**, and the local-path volumes don't enforce their size.
+- **Decision** (maintainer, 2026-11-29): FR-021 was rewritten to this: 3 days for all three; `retentionSize` 2 GB for Prometheus; Loki at most 1 MB/s
+  (burst 2 MB), Tempo at most 1 MB/s (burst 2 MB), above which data is rejected; `NodeDiskLow`. 74 MB in 24 minutes at about 100 times the expected load.
 
 ## R14. Rule tests
 
 - `promtool test rules` in helm-charts CI covers every alert: fires, doesn't fire while creating, changing or deleting, and clears.
+
+## R15. Memory of this PC (checked 2026-11-29)
+
+- There is no `.wslconfig`, so the VM gets WSL's default, half of 15.7 GB: **7.8 GB** (measured `MemTotal` 7,984,336 kB), swap 2 GB. Docker's settings store no memory value.
+- In use now without shops: about 2.0 GB of the VM (node working set 1.4 GB). Windows' programs use about 10.9 GB (Firefox, Claude, VS Code, Chrome and others).
+  The commit charge is 27.9 of 31.7 GB, so about 3.8 GB can still be allocated by anything.
+
+| Part | Typical | At the limits |
+|---|---|---|
+| VM and cluster today, no shops | 2.0 GB | 2.0 GB |
+| 2 shops (1 standard, 1 high; estimate from ShopHub's 95 MiB per copy and its database's 92 MiB) | 0.7 GB | 1.6 GB |
+| Monitoring (measured peak / sum of limits) | 1.4 GB | 2.4 GB |
+| **Sum** | **4.1 GB** | **6.0 GB** |
+
+- **Proposal** (the maintainer's file, not changed): `[wsl2] memory=7GB, swap=2GB` and `[experimental] autoMemoryReclaim=dropCache`. 7 GB holds the worst case with 1 GB for
+  the page cache, and keeps 0.8 GB more for Windows than the default. Not lower than 6.5 GB.
+- **Windows is the bottleneck**: from today's 2.6 GB the VM grows by about 1.5 GB typically and 3.4 GB at the limits (plus cache). Before Phase 1: at least **4 GB free** and **5 GB of commit** left
+  with the cluster running. Closing the browsers and VS Code frees about 3 GB. Test runs with containers and the live checks shouldn't overlap.

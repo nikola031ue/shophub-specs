@@ -32,7 +32,7 @@ prometheus-net.AspNetCore 8.2.1; OpenTelemetry .NET 1.21.0, Npgsql.OpenTelemetry
 
 **Performance Goals**: alerts within 5, 10 and 15 minutes (SC-001 to SC-003); a new shop's dashboard within 5 minutes
 
-**Constraints**: 2.5 GB memory, 3 days, no public route to monitoring, no secrets outside Secrets
+**Constraints**: 2.5 GB memory, 3 days, only Grafana's sign-in page has a route, no secrets outside Secrets
 
 **Scale/Scope**: a handful of shops, 1 node; at most 30 tasks
 
@@ -50,7 +50,7 @@ prometheus-net.AspNetCore 8.2.1; OpenTelemetry .NET 1.21.0, Npgsql.OpenTelemetry
 | VI. Secrets | Pass | Grafana password in a hand-made Secret; webhook URLs by Secret reference; the sidecar reads ConfigMaps only |
 | VII. Per-shop observability | Pass | Metrics, logs, traces, own dashboard with the 4.1 metrics, own alerts, cluster metrics and alerts, maintainers only: the deferral since 002 ends |
 
-Re-check after design: unchanged. **One open point, not a principle**: FR-021 can't be met literally for logs and traces (R13).
+Re-check after design: unchanged. FR-021 was rewritten with the maintainer (R13); no deviation.
 
 ## Project Structure
 
@@ -92,7 +92,7 @@ shophub/src/ShopHub.Api/Observability/              # the same
 
 | Phase | Content | Demo at its end | Releases | Tasks (about) |
 |-------|---------|-----------------|----------|---|
-| **1 MVP** | **M1** Grafana Secret (manual); `monitoring` release; platform dashboard; operator-down and cluster alerts to the platform channel; rule tests; live check | stop the operator: a Discord message arrives; the platform dashboard | charts `shophub` 0.3.0, `shophub-discord` 0.3.0 | 7 |
+| **1 MVP** | **M0** PC memory, **M1** Grafana Secret, **M2** certificate with `grafana.localhost` (manual); `monitoring` release; platform dashboard; operator-down and cluster alerts to the platform channel; rule tests; live check | stop the operator: a Discord message arrives; the platform dashboard | charts `shophub` 0.3.0, `shophub-discord` 0.3.0 | 7 |
 | **2 Per shop** | per-shop dashboard and AlertmanagerConfig from the operator; shop-not-ready and payments-behind alerts; D-3; network rules and metrics port; live check | create a shop: its dashboard appears; break it: both channels | operator 0.5.0, chart 0.6.0, `shophub` chart 0.3.1 | 8 |
 | **3 App metrics** | orders by state and database size, HTTP metrics of shop and ShopHub, operator metrics; payments dashboard; live check | 2 waiting, 3 paid, 1 expired are shown as such | shop 0.4.0, ShopHub 0.4.0, `shophub` chart 0.4.0 | 5 |
 | **4 Logs + Traefik** | Loki, Alloy; access log and SafeNaming; traffic panels; live check with a known set of requests | 404s per endpoint, visitors, GB; a replaced copy's log | `shophub` chart 0.5.0, shop-operator chart 0.6.1 | 4 |
@@ -110,6 +110,8 @@ None yet.
 | Item | Why Needed | Simpler Alternative Rejected Because |
 |------|------------|-------------------------------------|
 | **Manual M1: Grafana admin Secret** | The password must not be in git (Principle VI); once per cluster, checked by `requiredSecrets` | A generated password would change with each render |
+| **Manual M2: certificate renewed with `grafana.localhost`** | The dashboards get their own HTTPS address | `grafana.shops.localhost` needs none but shares its parent domain with the shops; `port-forward` stays the fallback |
+| **Manual M0: `.wslconfig`** | The VM and the 2.4 GB stack must fit this PC (R15) | – |
 | Loki, Alloy and Tempo (a log and trace back end, which the technology list leaves open) | Requirement 4.1 | – |
 | prometheus-operator, kube-state-metrics and Prometheus have cluster-wide read rights, including Secrets for prometheus-operator | They resolve webhook Secrets and read all kinds | Rights per namespace would need upstream chart changes; the restriction of Principle V binds ShopHub and the shop-operator, whose rights stay narrow |
 | Beta package for Redis traces (1.21.0-beta.1, pinned) | No stable version exists; `light` shops must be traced with their database calls | Hand-written spans around every Redis call |

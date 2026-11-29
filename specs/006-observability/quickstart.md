@@ -3,19 +3,22 @@
 How to prove each phase. Contracts: [monitoring](contracts/monitoring.md), [operator](contracts/operator.md); data: [data-model.md](data-model.md).
 Live checks use throwaway shops; hand changes are recorded and undone at once. Close other programs first (research R3).
 
-## Manual step
+## Manual steps
 
 | # | Step | Done when |
 |---|------|-----------|
+| M0 | `.wslconfig` as proposed in research R15, `wsl --shutdown`, start Docker Desktop | `MemTotal` about 7 GB; at least 4 GB free and 5 GB of commit left with the cluster running |
 | M1 | In your own terminal: `read -rs GRAFANA_PW`, then `kubectl create namespace monitoring` and `kubectl create secret generic monitoring-grafana -n monitoring --from-literal=admin-user=admin --from-literal=admin-password="$GRAFANA_PW"`, then `unset GRAFANA_PW` | the Secret exists (length check only; never in chat) |
+| M2 | kube-state README "Local HTTPS" with the third name: `mkcert -cert-file shophub.pem -key-file shophub-key.pem shophub.localhost '*.shops.localhost' grafana.localhost`, then `kubectl delete secret shophub-tls -n traefik`, `kubectl create secret tls shophub-tls -n traefik --cert=shophub.pem --key=shophub-key.pem`, `rm shophub.pem shophub-key.pem` | the certificate lists three names; ShopHub still opens |
 
 ## Phase 1
 
 1. `./bring-up.sh` on the running cluster, and in CI on an empty one. Expected: all releases installed, a second run all unchanged; without M1's Secret exit 7.
-2. Sign in to Grafana. Expected: the platform dashboard with CPU, memory, file system and network of the cluster, operator and ShopHub up.
+2. Sign in at `https://grafana.localhost`. Expected: the platform dashboard with CPU, memory, file system and network of the cluster, operator and ShopHub up.
 3. Scale the operator to 0 (hand change). Expected: a message on `platform-alerts` within 5 min; back to 1: "resolved" within 5 min (SC-001).
 4. Make a cluster alert fire with a temporary rule threshold in a PR branch render, not on the cluster; `promtool` covers the rest.
-5. `kubectl get ingress -A`: none leads to monitoring (SC-009).
+5. `https://grafana.localhost`: sign-in page. Without sign-in, `/api/search` answers 401 and `/metrics` 404. `kubectl get ingress -A`: no other monitoring route (SC-009).
+6. From another pod outside `monitoring`, Prometheus, Alertmanager and kube-state-metrics refuse the connection (FR-006).
 
 ## Phase 2
 

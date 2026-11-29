@@ -46,4 +46,10 @@ JSON, entry point `websecure`: time, `RequestHost`, method, path without query, 
 
 ## Access
 
-Grafana: `kubectl -n monitoring port-forward svc/kps-grafana 3000:80`, sign-in with Secret `monitoring-grafana`. No Ingress, no anonymous access, no sign-up.
+Grafana: `https://grafana.localhost` (Ingress in `monitoring`, default certificate), sign-in with Secret `monitoring-grafana`. No anonymous access, no sign-up, its own `/metrics` off. No other
+monitoring Service has a route. Fallback: `kubectl -n monitoring port-forward svc/kps-grafana 3000:80`. NetworkPolicy `monitoring`: ingress only from within the namespace, Grafana's
+port also from Traefik's pods, and TCP 4318 (Tempo) from `shops` and `shophub`.
+
+## Retention and intake
+
+3 days everywhere (`retention: 3d`, `retention_period: 72h`, `retention: 72h`). Prometheus `retentionSize: 2GB`. Loki `ingestion_rate_mb: 1`, burst 2. Tempo 1 MB/s, burst 2 MB.

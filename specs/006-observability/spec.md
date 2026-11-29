@@ -38,6 +38,11 @@ The only user is the **maintainer**. Shop owners and buyers see nothing new.
   or Principle VII is needed.
 - Q: Memory and retention? → A: at most 2.5 GB of memory for the monitoring (SC-011); metrics, logs
   and traces are kept for 3 days (FR-021).
+- Q: Logs and traces can only be removed by age, not by size (research R13). → A: FR-021 is rewritten to what is
+  achievable; no deviation.
+- Q: How are the dashboards opened? → A: at their own local HTTPS address if the certificate change is small
+  (research R11: it is), else by a local forward.
+- Q: Redis calls in traces need a prerelease package. → A: accepted, pinned and recorded (plan).
 - Accepted as written: the additions that Requirement 4.1 makes mandatory, the new releases, planning
   checks "SafeNaming", and no watchdog outside the cluster.
 
@@ -170,7 +175,8 @@ request, the database calls and the calls to other services.
 - **Restart of a shop**: counts of orders come from stored orders, so a restart loses nothing. Traffic over 24
   hours survives the restart of a copy.
 - **404 scans with random paths**: the list of paths is limited; it must not exhaust the monitoring.
-- **The disk for metrics or logs fills up**: the oldest data goes first; shops keep running.
+- **The disk fills up**: the oldest metrics go first, the intake of logs and traces is limited, and the disk alert
+  fires before it is full; shops keep running.
 - **A Wallet without a shop label**: the log entry says that the shop is unknown.
 - **The operator restarts**: existing Wallets are not logged as created again.
 - **Unique visitors on the local cluster** may all share one address, because of the local network.
@@ -214,7 +220,7 @@ request, the database calls and the calls to other services.
 - **FR-012**: Every shop MUST have its own dashboard with FR-001's resources, FR-005's traffic and FR-003's orders of
   that shop only. The operator MUST create it from one template as a derived resource owned by the Shop, keep it up
   to date, and it MUST disappear with the Shop (Principle V).
-- **FR-013**: Dashboards MUST be available only to maintainers, after signing in. They MUST come from git, so a
+- **FR-013**: Dashboards MUST be available only to maintainers, after signing in, at their own local HTTPS address. They MUST come from git, so a
   new cluster has them without manual work.
 
 **Alerts**
@@ -244,11 +250,13 @@ request, the database calls and the calls to other services.
 **Delivery and safety**
 
 - **FR-019**: Everything MUST be installed by the platform's existing charts and cluster state repositories in
-  their fixed layout, from an empty cluster with one command. The only new manual step MAY be one
-  Secret for the dashboards' sign-in. ShopHub's chart MUST use the monitoring stack (Requirement 3.3).
+  their fixed layout, from an empty cluster with one command. The only new manual steps MAY be one
+  Secret for the dashboards' sign-in and the renewal of the local certificate with the dashboards' host name. ShopHub's chart MUST use the monitoring stack (Requirement 3.3).
 - **FR-020**: No secret MUST appear in metrics, logs, traces, dashboards, alert messages or any repository. Client
   addresses and order references in logs and traces MUST be visible only to maintainers.
-- **FR-021**: Metrics, logs and traces MUST be kept for 3 days within a fixed disk size; reaching it removes the oldest.
+- **FR-021**: Metrics, logs and traces MUST be kept for 3 days and older data removed automatically. Metrics MUST also
+  have a size limit, at which the oldest go first. The intake of logs and traces MUST be limited, so that a flood is cut off
+  instead of filling the disk, and an alert MUST fire when the disk is nearly full (FR-016).
 - **FR-022**: Failure or absence of the monitoring MUST NOT affect ShopHub, shops, payments or the operator.
 
 ### Key Entities
