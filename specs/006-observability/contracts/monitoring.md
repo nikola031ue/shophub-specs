@@ -1,0 +1,49 @@
+# Contract: monitoring
+
+## Releases (namespace `monitoring`)
+
+| Release | Chart | Phase | Memory limits (MiB) |
+|---|---|---|---|
+| `monitoring` | kube-prometheus-stack 94.2.2 | 1 | Prometheus 512, Grafana 448, dashboard sidecar 112, kube-state-metrics 96, prometheus-operator 64, Alertmanager 64, reloaders 2 × 32, node-exporter 48 |
+| `loki`, `alloy` | 21.6.4, 1.16.0 | 4 | 288, 160 |
+| `tempo` | 3.2.1 | 5 | 448 |
+
+Sum 2,304 MiB. `releaseOrder`: cnpg, redis-operator, **monitoring**, **loki**, **alloy**, **tempo**, traefik, shop-operator, shophub, shophub-discord. Off: etcd, scheduler,
+controller-manager, proxy and Windows targets, the stack's default rules and dashboards, the datasource sidecar, usage reporting. CI checks that every container has a
+memory limit and that the sum stays under 2,384 MiB.
+
+## Metrics (names other parts depend on)
+
+| Metric | Type | From |
+|---|---|---|
+| `shophub_shop_condition{shop,type,reason}` | 1 true, 0 false | kube-state-metrics |
+| `shophub_shop_deletion_timestamp{shop}` | Unix seconds, 0 | kube-state-metrics |
+| `shophub_wallet_condition{shop,wallet,type,reason}` | 1, 0 | kube-state-metrics |
+| `shophub_wallet_scanned_through_time{shop,wallet}` | Unix seconds | kube-state-metrics |
+| `shop_orders{state="waiting"\|"paid"\|"expired"}` | gauge | shop, port 8082 `/metrics` |
+| `shop_database_bytes` | gauge | shop |
+| `http_request_duration_seconds` | histogram, route template as label (never the raw path) | shop, ShopHub |
+| controller-runtime metrics | – | operator, port 8080 |
+
+## Alerts (all with `severity`; per-shop ones with `shop`)
+
+| Alert | Condition | For | Message within |
+|---|---|---|---|
+| `OperatorDown` | no available operator copy, or that metric absent | 2 m | 5 min (SC-001) |
+| `PaymentsNotRead` | a Wallet's reading is more than 5 min behind; or `PaymentsWatching` false for a reason other than `TokenNotConfigured` | 1 m; 5 m | 10 min (SC-002) |
+| `ShopNotReady` | Ready false or fewer available copies than wanted; not being deleted | 10 m | 15 min (SC-003) |
+| `ShopHubDown` | no available ShopHub copy | 2 m | 5 min |
+| `NodeNotReady` | node condition Ready false or unknown | 2 m | – |
+| `NodeMemoryLow` / `NodeCPUHigh` / `NodeDiskLow` | memory or disk available < 10%; CPU > 90% | 10 m / 15 m / 10 m | – |
+| `TargetDown` | an expected scrape target is gone | 5 m | – |
+
+Routes: `groupBy [alertname, shop]`, `groupWait 30s`, `groupInterval 1m`, `repeatInterval 4h`, `sendResolved: true`. The platform's has no matcher; a shop's has
+`shop = <id>`. Titles name the alert and the shop only, not every label.
+
+## Access log (Phase 4)
+
+JSON, entry point `websecure`: time, `RequestHost`, method, path without query, status, bytes, duration, client address, `User-Agent`. All other headers dropped.
+
+## Access
+
+Grafana: `kubectl -n monitoring port-forward svc/kps-grafana 3000:80`, sign-in with Secret `monitoring-grafana`. No Ingress, no anonymous access, no sign-up.
