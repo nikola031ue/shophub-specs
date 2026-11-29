@@ -17,13 +17,13 @@ Paths are relative to the workspace; repositories are siblings of `shophub-specs
 
 **Independent test**: quickstart Phase 1.
 
-- [ ] T001 **Maintainer (M0, M1, M2)**: PC memory, Grafana Secret, certificate (quickstart.md "Manual steps"); Claude checks read-only: `MemTotal`, free memory and commit, the Secret's keys (names and lengths), the certificate's names
+- [x] T001 **Maintainer (M0, M1, M2)**: PC memory, Grafana Secret, certificate (quickstart.md "Manual steps"); Claude checks read-only: `MemTotal`, free memory and commit, the Secret's keys (names and lengths), the certificate's names
 - [x] T002 kube-state releases `prometheus-crds` (before `traefik`) and `monitoring` (last) in `clusters/local/{prometheus-crds,monitoring}/{helm,values}.yaml`: as in contracts/monitoring.md, incl. the NetworkPolicy as an extra manifest, the host's file systems for node-exporter, Ingress `grafana.localhost`, Grafana `/metrics` off, Secret `monitoring-grafana`, no CRDs from the stack; `cluster.yaml` (`releaseOrder`, certificate help), `.github/upstream-charts.yaml`, README; e2e with a throwaway Secret and, without it, the platform still installed (FR-001, FR-004, FR-013, FR-019, FR-020, FR-021, FR-022, SC-009)
 - [x] T003 [P] kube-state check `memory` in `.github/scripts/check-memory.sh` (with bats tests): every container of the monitoring releases has a memory limit, also the ones prometheus-operator makes from the `Prometheus` and `Alertmanager` objects and its reloader arguments, and the sum is at most 2,384 MiB (SC-011); ask before making it a required check
 - [x] T004 [P] [US2] helm-charts subchart `charts/shophub/charts/monitoring/` (0.1.0): platform dashboard ConfigMap with CPU, memory, file system and network of the cluster, operator up or down, ShopHub, shops ready and not ready, current alerts; `charts/shophub` 0.3.0; objects only where their CRD exists, `install` CI with and without the CRDs (FR-011, FR-013, FR-019, FR-022)
 - [x] T005 [US1] Rules in `charts/shophub/charts/monitoring/templates/rules.yaml`: `OperatorDown`, `ShopHubDown`, `NodeNotReady`, `NodeMemoryLow`, `NodeCPUHigh`, `NodeDiskLow`, `TargetDown`; `promtool test rules` job in `helm-charts/.github/` (fires, doesn't fire, clears, absent metric) (FR-014, FR-016)
 - [x] T006 [P] [US1] helm-charts `charts/shophub-discord` 0.3.0: `templates/alertmanagerconfig.yaml` for `platform-alerts-discord-webhook` (contracts/monitoring.md "Routes") ; only where the CRD exists (FR-017, FR-020, FR-022)
-- [ ] T007 [US1] Roll out and check live: merge and bring up `prometheus-crds`, `shophub` 0.3.0, `shophub-discord` 0.3.0 and `monitoring`; the host's file systems are measured; quickstart Phase 1 with the real Discord endpoint; record times and memory (FR-006, FR-019, SC-001, SC-009, SC-011)
+- [x] T007 [US1] Roll out and check live: merge and bring up `prometheus-crds`, `shophub` 0.3.0, `shophub-discord` 0.3.0 and `monitoring`; the host's file systems are measured; quickstart Phase 1 with the real Discord endpoint; record times and memory (FR-006, FR-019, SC-001, SC-009, SC-011)
 
   Progress (2026-11-29):
   - T001 open. Checked: no `.wslconfig` in the profile, `MemTotal` still 7.8 GB, WSL up for 16.5 h (not shut down), Firefox and Chrome running;
@@ -53,6 +53,9 @@ Paths are relative to the workspace; repositories are siblings of `shophub-specs
     - Memory: monitoring peak 725 MiB (limit for Phase 1 1,408), 0 restarts, about 30,000 series. Windows: free memory was 0.43 GB at 16:39:54, after the bring-up, then back to about
       2.1 GB when WSL dropped its cache (Firefox was running again). Whether it stayed under 0.7 GB for more than a minute is not known; nothing was running that could be stopped.
     - The signed-in dashboard itself was not opened (Claude doesn't use the password).
+
+  - Maintainer's checks (2026-11-29): Discord shows FIRING and RESOLVED OperatorDown, readable; the signed-in dashboard's panels look right. **Phase 1 closed.**
+    For Phase 2's live check: at least 2.5 GB free with Firefox closed, else stop and reboot.
 
 **Checkpoint**: MVP demoable. Commit (spec repo).
 
