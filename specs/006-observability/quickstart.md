@@ -23,7 +23,8 @@ Live checks use throwaway shops; hand changes are recorded and undone at once. C
 ## Phase 2
 
 1. Create two shops. Expected: each has its own dashboard within 5 min; each shows only its own data (SC-005).
-2. Give shop B an image that can't start. Expected: one message on B's channel and one on the platform's within 15 min, none on A's; "resolved" after undoing it (SC-003).
+2. Break shop B (`light`): scale `redis-operator` and B's StatefulSet `<B>-redis` to 0 (hand changes on a throwaway shop; a wrong image
+   wouldn't do, the rollout keeps the old copies). Undo both afterwards. Expected: one message on B's channel and one on the platform's within 15 min, none on A's; "resolved" after undoing it (SC-003).
 3. Scale the operator to 0 for 12 min with a shop running. Expected: `OperatorDown`, and `PaymentsNotRead` on that shop's channel (SC-002, K-5).
 4. Create, change and delete a shop normally. Expected: 0 messages; its dashboard is gone within 5 min.
 5. Change a wallet, restart the operator. Expected: one `Wallet created` and one `Wallet deleted` line with both names, none repeated (SC-007).

@@ -31,7 +31,7 @@ memory limit and that the sum stays under 2,384 MiB.
 |---|---|---|---|
 | `OperatorDown` | no available operator copy, or that metric absent | 2 m | 5 min (SC-001) |
 | `PaymentsNotRead` | a Wallet's reading is more than 5 min behind; or `PaymentsWatching` false for a reason other than `TokenNotConfigured` | 1 m; 5 m | 10 min (SC-002) |
-| `ShopNotReady` | Ready false or fewer available copies than wanted; not being deleted | 10 m | 15 min (SC-003) |
+| `ShopNotReady` | Ready false, or fewer available copies than wanted, or no ready copy of its database (`<id>-redis` or `<id>-db-*`); not being deleted | 10 m | 15 min (SC-003) |
 | `ShopHubDown` | no available ShopHub copy | 2 m | 5 min |
 | `NodeNotReady` | node condition Ready false or unknown | 2 m | – |
 | `NodeMemoryLow` / `NodeCPUHigh` / `NodeDiskLow` | memory or disk available < 10%; CPU > 90% | 10 m / 15 m / 10 m | – |

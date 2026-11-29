@@ -1,0 +1,105 @@
+# Tasks: Observability (Requirement 4.1)
+
+**Input**: Design documents from `specs/006-observability/` (plan.md, spec.md, research.md, data-model.md, contracts/, quickstart.md)
+
+**Tests**: included (Principle III): rule tests, envtest, xUnit with Testcontainers, kind e2e.
+
+**Organization**: by the delivery phases the maintainer fixed (plan.md), each demoable without the later ones. `[US]` labels name the user story a task serves;
+US2 (dashboards) is delivered over Phases 1 to 4.
+
+**Rules**: merges, tags, releases, GitHub settings and bring-ups need the maintainer's approval each time. Own branches and spec commits are pushed at once; commit at each phase end.
+Hand cluster changes only where quickstart.md records them. No secret in chat, in output or in git. Each PR: self-review, CI green, mutation check of new rules and fixes.
+Paths are relative to the workspace; repositories are siblings of `shophub-specs`.
+
+## Phase 1: MVP (US1, US2)
+
+**Goal**: the stack runs; the platform dashboard is there; a stopped operator and a cluster problem reach `platform-alerts`.
+
+**Independent test**: quickstart Phase 1.
+
+- [ ] T001 **Maintainer (M0, M1, M2)**: PC memory, Grafana Secret, certificate (quickstart.md "Manual steps"); Claude checks read-only: `MemTotal`, free memory and commit, the Secret's keys (names and lengths), the certificate's names
+- [ ] T002 kube-state release `monitoring`: `clusters/local/monitoring/{helm,values}.yaml` (kube-prometheus-stack 94.2.2 as in contracts/monitoring.md: limits, retention, custom resource state, matcher strategy `None`, sidecar ConfigMaps only, stack defaults off, Ingress `grafana.localhost`, Grafana `/metrics` off, Secret `monitoring-grafana`), `cluster.yaml` (`releaseOrder` before `traefik`, `requiredSecrets`, certificate help), `.github/upstream-charts.yaml`, README; e2e with a throwaway Secret
+- [ ] T003 [P] kube-state check `memory` in `.github/scripts/check-memory.sh` (with bats tests): every container of the monitoring releases renders with a memory limit and their sum is at most 2,384 MiB (SC-011); ask before making it a required check
+- [ ] T004 [P] [US2] helm-charts subchart `charts/shophub/charts/monitoring/` (0.1.0): platform dashboard ConfigMap, off by value when the CRDs are missing; `charts/shophub` 0.3.0; `layout` and `install` CI with the CRDs (FR-011, Requirement 3.3)
+- [ ] T005 [P] [US1] Rules in `charts/shophub/charts/monitoring/templates/rules.yaml`: `OperatorDown`, `ShopHubDown`, `NodeNotReady`, `NodeMemoryLow`, `NodeCPUHigh`, `NodeDiskLow`, `TargetDown`; `promtool test rules` job in `helm-charts/.github/` (fires, doesn't fire, clears, absent metric) (FR-014, FR-016)
+- [ ] T006 [P] [US1] helm-charts `charts/shophub-discord` 0.3.0: `templates/alertmanagerconfig.yaml` for `platform-alerts-discord-webhook` (contracts/monitoring.md "Routes") (FR-017)
+- [ ] T007 [US1] Roll out and check live: merge and bring up `monitoring` with its NetworkPolicy, then `shophub-discord` 0.3.0 and `shophub` 0.3.0; quickstart Phase 1 with the real Discord endpoint; record times and memory
+
+**Checkpoint**: MVP demoable. Commit (spec repo).
+
+## Phase 2: Per-shop dashboards and alerts (US1, US2, US3)
+
+**Goal**: every shop gets its dashboard and its own alert route automatically; Wallet events are logged.
+
+**Independent test**: quickstart Phase 2.
+
+- [ ] T008 [P] [US2] shop-operator `internal/resources/monitoring.go`: builders for the dashboard ConfigMap and the AlertmanagerConfig (data-model.md `Per-shop objects.Dashboard`, `Per-shop objects.AlertmanagerConfig`); unit tests incl. names that need JSON escaping
+- [ ] T009 [US2] shop-operator `internal/controller/shop_controller.go`: apply both after the Deployment, kind detection, ConfigMap cache by label, flags (contracts/operator.md); never part of readiness; envtest: created, restored after a hand change, updated with a new template, gone with the Shop, CRD missing, webhook name not known yet
+- [ ] T010 [P] [US3] shop-operator `internal/controller/wallet_controller.go`: D-3 log lines (data-model.md `Wallet event (D-3)`); envtest: once each, after a restart, without the label (FR-010)
+- [ ] T011 [P] shop-operator `internal/resources/{resources,routing}.go`, `cmd/main.go`: port `metrics` 8082, `METRICS_PORT`, the optional tracing variables, the NetworkPolicy rule for Prometheus, operator metrics on 8080; unit tests (FR-006)
+- [ ] T012 [US2] helm-charts `charts/shop-operator` 0.6.0: template ConfigMap `shop-dashboard-template` with resources, readiness and payment reading, mounted with a checksum annotation; flags; Role for ConfigMaps and AlertmanagerConfigs in `shops`; PodMonitors for operator and shops; NetworkPolicy for port 8080
+- [ ] T013 [US1] Rules `ShopNotReady` (all three sources) and `PaymentsNotRead` in `charts/shophub/charts/monitoring/templates/rules.yaml` with tests for create, change, delete, operator down, payments off, a changed reason; `charts/shophub` 0.3.1 (FR-004, FR-015)
+- [ ] T014 Release operator 0.5.0 and the charts; kube-state PR; bring up (ask each time)
+- [ ] T015 [US1] Live check: quickstart Phase 2 with two throwaway shops; record times; delete them through ShopHub
+
+**Checkpoint**: US1 complete. Commit.
+
+## Phase 3: App metrics (US2)
+
+**Goal**: orders by state, database size and HTTP metrics of the apps; the payments dashboard.
+
+**Independent test**: quickstart Phase 3.
+
+- [ ] T016 [P] [US2] shop `src/Shop.Api/Observability/Metrics.cs` and both stores: listener on `METRICS_PORT`, `shop_orders`, `shop_database_bytes`, HTTP histogram by route template; tests on PostgreSQL and Redis: exact counts over 3 store instances, port isolation, a failing database gives no value (FR-003, FR-006)
+- [ ] T017 [P] [US2] shophub `src/ShopHub.Api/Observability/Metrics.cs`: the same listener with HTTP metrics; tests for port isolation; `charts/shophub` 0.4.0: Service port, ServiceMonitor, NetworkPolicy
+- [ ] T018 [US2] Payments dashboard in `charts/shophub/charts/monitoring/` and the orders and database panels of the per-shop template in `charts/shop-operator` (FR-011, FR-012)
+- [ ] T019 Release shop 0.4.0, ShopHub 0.4.0 and the charts; kube-state PRs; bring up (ask each time)
+- [ ] T020 [US2] Live check: quickstart Phase 3 (the maintainer pays 3 orders with MetaMask)
+
+**Checkpoint**: commit.
+
+## Phase 4: Logs and entry point (US2, US3)
+
+**Goal**: all logs searchable after their copy is gone; exact traffic numbers.
+
+**Independent test**: quickstart Phase 4.
+
+- [ ] T021 [P] [US3] kube-state releases `loki` and `alloy` (`clusters/local/{loki,alloy}/`): retention, intake limits, labels, JSON access log parsing, NetworkPolicies, datasource (FR-007, FR-021)
+- [ ] T022 [P] [US3] kube-state `clusters/local/traefik/values.yaml`: JSON access log as in contracts/monitoring.md "Access log", `providers.kubernetesCRD.safeNaming: true`, Traefik metrics for Prometheus only (FR-001, FR-008, FR-009)
+- [ ] T023 [US2] Traffic panels: total, 2xx/3xx, 4xx/5xx, 404s per path, unique visitors, GB, all over 24 h, every query with `__error__=""`; per-shop template in `charts/shop-operator` 0.6.1 and platform dashboard in `charts/shophub` 0.5.0 (FR-005)
+- [ ] T024 [US3] Roll out (ask each time) and check live: quickstart Phase 4; compare a known set of requests exactly (SC-006, SC-008)
+
+**Checkpoint**: US2 and US3 complete. Commit.
+
+## Phase 5: Traces (US4)
+
+**Goal**: one request can be followed through a back end.
+
+**Independent test**: quickstart Phase 5.
+
+- [ ] T025 [P] [US4] kube-state release `tempo` (`clusters/local/tempo/`): retention, intake limit, NetworkPolicy for 4318, datasource with links from logs (FR-021, FR-024)
+- [ ] T026 [P] [US4] shop `src/Shop.Api/Observability/Tracing.cs`: OpenTelemetry as in research R10 (pinned beta for Redis), trace id in logs; tests with an in-memory exporter: database spans on both stores, health and metrics not traced, no query string, cookie, header, body or database value, an unreachable collector doesn't slow a request (FR-023, FR-025)
+- [ ] T027 [P] [US4] shophub `src/ShopHub.Api/Observability/Tracing.cs`: the same, and a call to a shop continues the trace; tests
+- [ ] T028 [US4] Release shop 0.5.0 and ShopHub 0.5.0; the tracing address in `charts/shop-operator` 0.6.2 and `charts/shophub` 0.6.0; kube-state PRs; bring up (ask each time); quickstart Phase 5 (SC-013)
+
+**Checkpoint**: US4 complete. Commit.
+
+## Phase 6: Close
+
+- [ ] T029 Final checks: quickstart Phase 6 (24 hours: SC-004, SC-011; monitoring stopped: SC-012, the maintainer pays; sweep SC-010); every SC recorded with its limits in spec.md "Validation"
+- [ ] T030 READMEs (shop, shophub, shop-operator, helm-charts, kube-state) via PRs; self-review of all 006 PRs with a findings table; plan.md "Deferred follow-ups"; status Implemented, PR and tag `spec-006-done` after the maintainer's OK
+
+## Dependencies
+
+- T001 before T007 (T002's CI needs none of it). T002 to T006 in parallel where marked; T005 after T004's subchart exists.
+- T007 (CRDs on the cluster) before T014. T008 before T009; T009 to T013 before T014; T014 before T015.
+- Phase 3 needs T011 live (network rule). Phase 4 needs T012 (template in the chart). Phase 5 needs T011 (variables) and Phase 4 for the links from logs.
+- T029 needs every phase; T030 last.
+
+## Parallel examples
+
+- Phase 1: T003, T004, T006 at once. Phase 2: T008, T010, T011. Phase 3: T016 and T017. Phase 4: T021 and T022. Phase 5: T025, T026, T027.
+
+## Implementation strategy
+
+Phase 1 alone is the MVP (T001 to T007). Stop after any phase: what is rolled out keeps working. If the memory recorded in T007, T024 or T028 exceeds 2.5 GB, stop and show the numbers.

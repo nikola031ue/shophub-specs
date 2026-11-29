@@ -86,6 +86,8 @@ Real charts and images, one copy each. Load: 20 requests per second, each a 6-sp
 
 - **Decision**: kube-state-metrics' custom resource state exposes Shop and Wallet status: `shophub_shop_condition`, `shophub_wallet_condition`,
   `shophub_wallet_scanned_through_time` (an RFC 3339 time becomes Unix seconds). **Measured**: works with our CRDs.
+- **Shop not ready needs a third source**: the shops' readiness probe only checks the port and the operator doesn't watch the database's StatefulSet, so a shop whose
+  database is down can stay Ready and available. The rule also looks at the database's copies.
 - Operator down: its Deployment has no available copy, or that metric is absent. Payment reading: `time() - scanned_through_time` grows by
   itself while the operator is down, which closes K-5. Shop not ready: the condition **or** fewer available copies than wanted (the condition is stale while the
   operator is down).
@@ -156,7 +158,7 @@ Real charts and images, one copy each. Load: 20 requests per second, each a 6-sp
 
 - There is no `.wslconfig`, so the VM gets WSL's default, half of 15.7 GB: **7.8 GB** (measured `MemTotal` 7,984,336 kB), swap 2 GB. Docker's settings store no memory value.
 - In use now without shops: about 2.0 GB of the VM (node working set 1.4 GB). Windows' programs use about 10.9 GB (Firefox, Claude, VS Code, Chrome and others).
-  The commit charge is 27.9 of 31.7 GB, so about 3.8 GB can still be allocated by anything.
+  The commit charge is 27.9 of 31.7 GB, so about 3.8 GB can still be allocated before Windows has to enlarge the page file (automatic, now 16 GB; 136 GB free on C:).
 
 | Part | Typical | At the limits |
 |---|---|---|
