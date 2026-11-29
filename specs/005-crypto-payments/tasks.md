@@ -593,14 +593,31 @@ denied; a status with an older `observedGeneration` maps to "being prepared".
     - 113 samples, the order stayed waiting on both copies, also 180 s past its deadline;
     - after scaling back: Expired on both copies in 31.5 s, stock back 4 to 5, still 5 45 s later.
       The read position caught up 95 blocks (12233375 to 12233470);
-    - **open:** an order paid during the outage (SC-004's main claim).
+    - **An order paid during the outage (SC-004's main claim): not observed live** (maintainer,
+      2026-11-29). Automated evidence, checked by breaking the rule in separate checkouts
+      (operator `c72323b`, whose watcher logic is 0.4.1's; shop `v0.3.0`, 281 tests, both stores):
+
+      | Rule | Broken rule | Tests that fail |
+      |---|---|---|
+      | catch-up from the stored position, in small ranges | skip to the head every pass | `TestWatcherCatchesUpInSmallRanges` and 3 others |
+      | position held while the shop can't be reached | advance anyway | `TestWatcherHoldsTheCursorWhileTheShopFails` |
+      | no expiry before the chain is read past the deadline | ignore chain progress | `OrdersExpireOnlyOnceTheChainIsReadPastTheirDeadline`, `TheExpiryJobExpiresBehindTheChain` |
+      | a **restarted** operator resumes from the stored position | new watcher skips to the head | **none** (G-6) |
+      | position held when reading logs or the head fails | advance or skip | **none** (G-7) |
+      | paid in time, **received after** the deadline | compare the receipt time | **none** (G-8) |
+      | transfers stored before the chain progress | progress first | **none** (G-9) |
+
+      So catch-up is covered, the whole payment-across-an-outage path is not. A temporary probe
+      (not committed) showed a second watcher delivering a payment 200 blocks back, so G-6 works.
+    - **Bug found with a second probe (K-6):** a Wallet whose first read comes after a provider
+      outage starts at the confirmed head and skips payments made before that.
   - **Sweep 2 (00:44 UTC):** 26 values, incl. 3 shops' internal tokens and the test owner's
     password, with that owner's API responses: **0 matches**. The operator's log from 23:49 to
-    00:23 was lost with its pod and is in neither sweep.
+    00:23 was lost with its pod and is in neither sweep: **known limitation** (maintainer; K-7).
   - **Throwaway shops deleted through the ShopHub API** (after sweep 2): each 202, 404 after 6.3 s,
     none of 20 objects left after 6.7 and 6.6 s. Signed out, cookie jars deleted. One operator
     "object has been modified" conflict on a channel during the delete (retried, harmless).
-  - **Open:** Scenario 6 payment, then Scenario 9 (`T025 pay`, panel, maintainer).
+  - **Open:** Scenario 9 (`T025 pay`, panel, maintainer; OK given 2026-11-29, timer armed 08:12:58 UTC).
 
 **Checkpoint**: all scenarios recorded. Commit (spec repo).
 
@@ -627,7 +644,13 @@ denied; a status with an older `observedGeneration` maps to "being prepared".
   | K-1 | the chain id is checked only on a new connection | **Known limitation** (maintainer): an endpoint that changes chain behind the same URL goes unnoticed until the operator restarts or the URL changes |
   | K-2 | `CursorAheadOfChain` text said it stays until cleared | **Fixed** in shop-operator #13 (merged `c72323b`, unreleased: the live message is still the old one) and contracts/operator.md; behaviour unchanged |
   | K-3 | while `CursorAheadOfChain` lasts, its message holds the head, so status is rewritten every pass | **Defer**: noise only |
-  | K-5 | with the operator down nothing updates `PaymentsWatching`, so it keeps its last value (by design of the code; not sampled live) | **Defer**: known limitation, an external alert would be needed |
+  | K-5 | with the operator down nothing updates `PaymentsWatching`, so it keeps its last value (by design of the code; not sampled live) | **Deferred** (maintainer): known limitation, an external alert would be needed |
+  | K-6 | **Bug** (SC-004): `internal/chain/watcher.go` starts a new Wallet at the confirmed head at its first successful read, and the shop takes orders without waiting for that. If the provider is down when a shop is created or its wallet changes, payments older than 6 blocks at recovery are never delivered, and the paid order then expires. Shown by a probe test (0 of 1 delivered) | **Fix** before closing: start no later than the Wallet's creation, with a test |
+  | K-7 | the operator log from 2026-11-28 23:49 to 2026-11-29 00:23 UTC is in no secret sweep | **Known limitation** (maintainer): its pod was removed by the Scenario 6 hand change |
+  | G-6 | no test restarts the watcher (new instance, stored position) | **Fix**: small test; the probe passes |
+  | G-7 | no test for a provider failing after it worked (head or logs) | **Fix**: small test |
+  | G-8 | no test for a payment in time but received after the deadline | **Fix**: store test, both stores |
+  | G-9 | no test that transfers are stored before the chain progress | **Fix**: API test with a failing store |
   | K-4 | quickstart 8 names the policy `shophub-shop-delete-guard` | **Fix** in T028 |
 
 ---
