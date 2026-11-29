@@ -51,7 +51,7 @@ Shipped by the chart (not the operator binary), `templates/admission-policy.yaml
 ```yaml
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicy
-metadata: {name: shophub-shop-delete-guard}
+metadata: {name: shop-operator-shop-delete-guard}
 spec:
   failurePolicy: Fail
   matchConstraints:
@@ -77,9 +77,9 @@ spec:
 ---
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicyBinding
-metadata: {name: shophub-shop-delete-guard}
+metadata: {name: shop-operator-shop-delete-guard}
 spec:
-  policyName: shophub-shop-delete-guard
+  policyName: shop-operator-shop-delete-guard
   validationActions: [Deny]
   matchResources:
     namespaceSelector:

@@ -563,11 +563,11 @@ denied; a status with an older `observedGeneration` maps to "being prepared".
     - G-4 a real shop app behind the real watcher: the operator tests use a fake shop, the shop
       tests post the deliveries themselves. Live, only exact payments went through both;
     - G-5 the DEV-1 time limit (one live measurement, 97.5 s).
-- [ ] T026 Live paths: quickstart Scenarios 6 (operator scaled to 0 for 15 min, hand change
+- [x] T026 Live paths: quickstart Scenarios 6 (operator scaled to 0 for 15 min, hand change
   recorded), 7 (wallet change with a waiting order: D-6 within 5 s, D-5, D-1 hold and release),
   8 (`kubectl delete shop` denied by the guard, hand attempt recorded) and 9 (delete through
   ShopHub, gone within 2 min); record SC-004 to SC-007.
-- [ ] T027 Secret sweep (quickstart Scenario 10, SC-008) including the RPC URL and every
+- [x] T027 Secret sweep (quickstart Scenario 10, SC-008) including the RPC URL and every
   `<shop>-internal` token, run before any shop is deleted; clean up test shops through the panel.
 
   Progress:
@@ -617,7 +617,11 @@ denied; a status with an older `observedGeneration` maps to "being prepared".
   - **Throwaway shops deleted through the ShopHub API** (after sweep 2): each 202, 404 after 6.3 s,
     none of 20 objects left after 6.7 and 6.6 s. Signed out, cookie jars deleted. One operator
     "object has been modified" conflict on a channel during the delete (retried, harmless).
-  - **Open:** Scenario 9 (`T025 pay`, panel, maintainer; OK given 2026-11-29, timer armed 08:12:58 UTC).
+  - **Scenario 9** (`T025 pay`, deleted by the maintainer in the panel, 2026-11-29): ShopHub got the
+    DELETE at 10:55:31.2 UTC and answered 202; all 26 objects gone by 10:55:34.3 (**3 s**, limit
+    2 min), its volume by 10:55:36.5. Storefront 404, no error in the operator log, no Shop, Wallet
+    or channel left in `shops`. The Discord server itself was not looked at. No sweep ran after
+    sweep 2, so log lines written after 00:44 UTC are not swept.
 
 **Checkpoint**: all scenarios recorded. Commit (spec repo).
 
@@ -625,7 +629,7 @@ denied; a status with an older `observedGeneration` maps to "being prepared".
 
 ## Phase 5: Polish
 
-- [ ] T028 [P] READMEs via PRs (**ask before each merge**): shop (payments, internal port,
+- [ ] T028 [P] READMEs via PRs (opened 2026-11-29: shop #10, shop-operator #14, kube-state #18; **ask before each merge**): shop (payments, internal port,
   settings), shop-operator (watcher settings, token and Remix deploy, RPC Secret, delete guard),
   kube-state (RPC Secret as a hand-made step next to the Discord token; `payments.tokenAddress`).
 - [ ] T029 Self-review of all 005 PRs (findings with file and issue); plan.md "Deferred
@@ -646,12 +650,18 @@ denied; a status with an older `observedGeneration` maps to "being prepared".
   | K-3 | while `CursorAheadOfChain` lasts, its message holds the head, so status is rewritten every pass | **Defer**: noise only |
   | K-5 | with the operator down nothing updates `PaymentsWatching`, so it keeps its last value (by design of the code; not sampled live) | **Deferred** (maintainer): known limitation, an external alert would be needed |
   | K-6 | **Bug** (SC-004): `internal/chain/watcher.go` starts a new Wallet at the confirmed head at its first successful read, and the shop takes orders without waiting for that. If the provider is down when a shop is created or its wallet changes, payments older than 6 blocks at recovery are never delivered, and the paid order then expires. Shown by a probe test (0 of 1 delivered) | **Fix** before closing: start no later than the Wallet's creation, with a test |
+  | K-8 | `pairing` (kube-state) runs on every PR but is not in GitHub's required checks, so a red `pairing` doesn't block a merge. The hard rollout rule was kept by hand | **Fix**: add it to branch protection (a GitHub setting, needs the maintainer's OK) |
+  | K-9 | **Bug** (contracts/operator.md "others go on", FR-008): every pass starts at the lowest position of any Wallet and reads at most 300 blocks. Once one shop has not accepted deliveries for more than 300 blocks (about an hour), no other shop's position moves, and the watcher retries every second instead of every 12 s. Probe with 2 shops: 200 blocks behind, the healthy shop got its payment; 500 blocks behind, it got 0 of 1 (stuck at block 304 of 518) | **Fix** before closing: a failing shop must not hold back the range, with a test |
+  | K-10 | `shop` `wallet.ts`: MetaMask's `accountsChanged` is not followed and the first account is kept, so "switch accounts in MetaMask" on the order page only works after a reload (read in the code) | **Fix**: ask MetaMask for the account at each pay and checkout, with a page test |
+  | K-11 | `shop` `order-page.ts`: "Pay with MetaMask" stays usable after the deadline until the order expires (up to 3 min); such a payment is `late` and lost (read in the code) | **Fix**: hide it after the deadline, with a page test |
+  | K-12 | `shop` `order-page.ts`: if a sent transaction fails or is dropped, the page says "confirming" until the order expires; no retry button (read in the code) | **Defer**: no payment is lost, the order expires |
+  | K-13 | kube-state README said shops refuse checkout without the RPC Secret; they take orders, unread (the cause behind K-6) | **Fixed** in the T028 PR |
   | K-7 | the operator log from 2026-11-28 23:49 to 2026-11-29 00:23 UTC is in no secret sweep | **Known limitation** (maintainer): its pod was removed by the Scenario 6 hand change |
   | G-6 | no test restarts the watcher (new instance, stored position) | **Fix**: small test; the probe passes |
   | G-7 | no test for a provider failing after it worked (head or logs) | **Fix**: small test |
   | G-8 | no test for a payment in time but received after the deadline | **Fix**: store test, both stores |
   | G-9 | no test that transfers are stored before the chain progress | **Fix**: API test with a failing store |
-  | K-4 | quickstart 8 names the policy `shophub-shop-delete-guard` | **Fix** in T028 |
+  | K-4 | quickstart, data-model and contracts/operator.md named the policy `shophub-shop-delete-guard` | **Fixed** (T028) |
 
 ---
 

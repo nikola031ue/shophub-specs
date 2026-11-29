@@ -78,7 +78,7 @@ Spec is unchanged (no CRD schema change beyond status fields; chart bumps the CR
 
 - Annotation `shophub.io/delete-requested: "true"`, written only by ShopHub immediately before
   its delete. A `DELETE` of a Shop without it is denied by the API server (ValidatingAdmissionPolicy
-  `shophub-shop-delete-guard`, R11); nothing else about deletion changes.
+  `shop-operator-shop-delete-guard`, R11); nothing else about deletion changes.
 - Readiness (R10): rollout in progress unless `replicas == updatedReplicas` (and no terminating
   replicas) besides the existing checks.
 - New env for the shop app: `TOKEN_ADDRESS`, `CHAIN_ID` (11155111), `EXPLORER_TX_URL`

@@ -72,7 +72,7 @@ Place an order on the old address; change the shop's wallet in the panel. Expect
 ## Scenario 8 — A delete by hand is refused (D-4, SC-007)
 
 Note a shop's items, orders, the Shop's and admin Secret's UIDs; `kubectl delete shop <id> -n
-shops` (hand attempt, recorded). Expected: denied by `shophub-shop-delete-guard` with its
+shops` (hand attempt, recorded). Expected: denied by `shop-operator-shop-delete-guard` with its
 message; the Shop (same UID), items, orders, admin password and database volume unchanged; the
 shop keeps serving.
 
