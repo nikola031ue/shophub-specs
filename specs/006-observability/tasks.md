@@ -41,6 +41,19 @@ Paths are relative to the workspace; repositories are siblings of `shophub-specs
   - Merged: helm-charts #16 (`a54fbca`; charts 0.3.0 published), kube-state #22 (`117a4fc`) and #23 (chart versions, `93d79e9`); `main` CI green. `memory` is a
     required check. Nothing is on the cluster yet.
 
+  - **T007 live (2026-11-29, UTC).** The maintainer lowered the free-memory threshold to 2 GB for Phase 1 only (stop under 0.7 GB for a minute); 4 GB
+    stays for Phase 4, after a reboot with only VS Code and Docker open. Started with 2.55 GB; bring-up 16:29:24 to 16:33:38, lowest 0.90 GB: 2 installed, 2 upgraded, 4 unchanged.
+    - **SC-001:** operator scaled to 0 at 16:34:24 (hand change, back to 1 at 16:37:29): pending after 33.1 s, firing after 153.3 s, message accepted by
+      Discord after **185.0 s**; "resolved" accepted **58.5 s** after scaling back (limits 5 min each). 2 sent, 0 failed, no other alert. The
+      messages' appearance in the channel is the maintainer's to confirm.
+    - Dashboard loaded; every panel has data except the two tables that are empty without shops and alerts. 11 targets up, 7 rules ok. The host's disk is measured (`/dev/sdd`). It
+      is the VM's disk: a full Windows drive C: is not seen by `NodeDiskLow` (known limitation).
+    - Access: `https://grafana.localhost` valid certificate; sign-in page 200, search without sign-in 401, `/metrics` 302; no other monitoring route. From `shops`, Prometheus, Alertmanager,
+      kube-state-metrics, node-exporter and Grafana are refused; from `monitoring` all answer (control). Grafana and kube-state-metrics can't list Secrets.
+    - Memory: monitoring peak 725 MiB (limit for Phase 1 1,408), 0 restarts, about 30,000 series. Windows: free memory was 0.43 GB at 16:39:54, after the bring-up, then back to about
+      2.1 GB when WSL dropped its cache (Firefox was running again). Whether it stayed under 0.7 GB for more than a minute is not known; nothing was running that could be stopped.
+    - The signed-in dashboard itself was not opened (Claude doesn't use the password).
+
 **Checkpoint**: MVP demoable. Commit (spec repo).
 
 ## Phase 2: Per-shop dashboards and alerts (US1, US2, US3)
