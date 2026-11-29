@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-27
 
-**Status**: Draft
+**Status**: Implemented (2026-11-29, maintainer's OK; limits in "Validation")
 
 **Input**: User description: "Spec 005: crypto payment on Ethereum Sepolia with a mock ERC20 mUSDT
 (ETH only for gas). Buyer pays an order via MetaMask; the platform detects the Transfer to the
@@ -361,6 +361,27 @@ three statuses and the paid order's transaction link.
   (quickstart Scenario 7, User Story 3) is waived.** In the live run the waiting order is settled by
   expiry instead of payment. Observed live: D-6, D-5, new orders on the new address, and D-1's
   hold on the old wallet. Not observed live: a payment to the old address marking its order Paid.
+
+### Validation
+
+Measured on the local cluster and Sepolia (details: tasks.md T025–T029). Final versions: ShopHub 0.3.1,
+operator 0.4.2 (chart 0.5.2), shop 0.3.1.
+
+| Criterion | Result | Limit |
+|---|---|---|
+| SC-001 | 92.6 s from Confirm to Paid, 97.6 s with the page's poll | 2 min |
+| SC-002 | 4 of 4 live exact payments, each paid its order once; wrong, duplicate and late ones by tests | 100% |
+| SC-003 | 97.5 s, 84.3 s (and 31.5 s after an outage) | 3 min (DEV-1) |
+| SC-004 | unpaid half live (19 min outage: never expired early); **an order paid during an outage was not observed live**, only by tests (K-6, K-9, G-6 to G-8) | 5 min |
+| SC-005 | 7.3 s after the order settled, by expiry (DEV-2) | 5 min |
+| SC-006 | "being prepared" after 0.31 s; 0 of 11 samples Ready with old copies | 5 s; 0 |
+| SC-007 | bare delete refused, nothing changed | 100% |
+| SC-008 | 4 sweeps, 0 matches; not searched: logs lost with replaced pods and values no longer known (tasks.md T027, K-7) | 0 |
+
+Not observed live, covered by tests: a second checkout refused, wrong amount, unknown account,
+duplicate and late payments, a payment to the old address (DEV-2). The live runs of SC-003 to SC-007
+were on operator 0.4.1, shop 0.3.0 and ShopHub 0.3.0; on the final versions only payment (SC-001, SC-002),
+creation, deletion and the sweep were run live. Deferred items: plan.md "Deferred follow-ups".
 
 ## Assumptions
 

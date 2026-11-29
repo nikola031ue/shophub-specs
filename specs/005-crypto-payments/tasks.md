@@ -632,7 +632,7 @@ denied; a status with an older `observedGeneration` maps to "being prepared".
 - [x] T028 [P] READMEs via PRs (merged 2026-11-29: shop #10, shop-operator #14, kube-state #18): shop (payments, internal port,
   settings), shop-operator (watcher settings, token and Remix deploy, RPC Secret, delete guard),
   kube-state (RPC Secret as a hand-made step next to the Discord token; `payments.tokenAddress`).
-- [ ] T029 Self-review of all 005 PRs (findings with file and issue); plan.md "Deferred
+- [x] T029 Self-review of all 005 PRs (findings with file and issue); plan.md "Deferred
   follow-ups" for anything left; spec.md limits checked against T025–T027; status Implemented
   after the maintainer's OK.
 
@@ -678,7 +678,22 @@ denied; a status with an older `observedGeneration` maps to "being prepared".
   - **Sweep 3** (after the payment): 18 values, **0 matches**, incl. the operator logs saved before both
     rollouts. Not covered: the replaced ShopHub pods' logs, the last seconds of the replaced operator
     pods, the test owner's password.
-  Open: the Confirm time, then delete `sngbtmput6` through ShopHub.
+  - **Second order, timed:** `VJPWGMB8Z1` (created 13:20:44.2 UTC), tx `0xc5480657…79c0`, block 12237032
+    (13:21:36), exactly 2.25 mUSDT from A to C. Confirm 13:21:30 (maintainer, time.is; their message also
+    calls 14:21:30 a time copied from the page, but it is no block's time: the neighbours are
+    13:21:24 and 13:21:36). Recorded Paid at 13:23:02.55: **92.6 s after Confirm, 97.6 s with the page's 5 s poll
+    (limit 120 s): SC-001 met.** Of it 84 s passed until the sixth block after the payment (13:23:00,
+    one slot missed). This machine's clock was within about 0.5 s of Google's and Cloudflare's.
+    Independent of the Confirm time: 138.4 s from placing the order to Paid (the buyer's steps included).
+    The 3 copies read one Redis, so they turn Paid with that one write; all 3 answered Paid with this
+    transaction at 13:23:20. Two payments recorded in total, one per order; none unmatched; stock 3;
+    A 990.25, C 9.75 mUSDT; no operator error.
+  - **Sweep 4** after it: 18 values, **0 matches**.
+  - **Cleanup:** `sngbtmput6` deleted through the ShopHub API by its id: 202, 404 after 6.5 s, none of 21 objects
+    left after 6.9 s, volume and storefront gone, no operator error. Signed out, cookie jar deleted.
+    The test owner `t029-pay@example.test` stays in the ShopHub database (no delete endpoint).
+
+  Spec limits checked against T025–T029: spec.md "Validation". Status Implemented (maintainer's OK, 2026-11-29).
   Known leftover: the comment on `PaymentsReasonCursorAheadOfChain` (`api/v1alpha1/wallet_types.go`) still says that
   clearing `status.payments` starts at the confirmed head (comment only, not in the CRD).
 
