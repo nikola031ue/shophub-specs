@@ -580,6 +580,27 @@ denied; a status with an older `observedGeneration` maps to "being prepared".
     previous containers), resources, Helm releases and API responses. A public value was found
     where expected (control). Not searchable: the shop admin password the maintainer set
     themselves, the rotated RPC key, deleted test owners' passwords.
+  - **Scenario 7** (throwaway shop `szjvwxgqkk`, standard, Redis; order `AH4YRASKRW` on the old
+    address; UTC): wallet changed 23:51:48.
+    - D-6: panel "preparing" 0.31 s after the change was sent (its own reply still said `ready`);
+    - D-5: 0 of 11 samples (about one per 3 s) Ready for the new generation while an old copy
+      existed; Ready 23:52:21; a new order carried the new address;
+    - D-1: at 23:59:27, after the rollout, `-w1` held with "1 order(s) to 0x5aAe… still wait for
+      payment"; the order Expired on both copies 84.3 s after its deadline (SC-003, DEV-1);
+      `-w1` gone 7.3 s after that was seen (SC-005: 5 min). Settled by expiry, not payment: DEV-2.
+  - **Scenario 6, unpaid half** (throwaway shop `s4v3iio5ev`, order `9WJ6F8GYP9`, hand change):
+    operator at 0 replicas 00:23:18 to 00:42:45 (1,167 s).
+    - 113 samples, the order stayed waiting on both copies, also 180 s past its deadline;
+    - after scaling back: Expired on both copies in 31.5 s, stock back 4 to 5, still 5 45 s later.
+      The read position caught up 95 blocks (12233375 to 12233470);
+    - **open:** an order paid during the outage (SC-004's main claim).
+  - **Sweep 2 (00:44 UTC):** 26 values, incl. 3 shops' internal tokens and the test owner's
+    password, with that owner's API responses: **0 matches**. The operator's log from 23:49 to
+    00:23 was lost with its pod and is in neither sweep.
+  - **Throwaway shops deleted through the ShopHub API** (after sweep 2): each 202, 404 after 6.3 s,
+    none of 20 objects left after 6.7 and 6.6 s. Signed out, cookie jars deleted. One operator
+    "object has been modified" conflict on a channel during the delete (retried, harmless).
+  - **Open:** Scenario 6 payment, then Scenario 9 (`T025 pay`, panel, maintainer).
 
 **Checkpoint**: all scenarios recorded. Commit (spec repo).
 
@@ -606,6 +627,7 @@ denied; a status with an older `observedGeneration` maps to "being prepared".
   | K-1 | the chain id is checked only on a new connection | **Known limitation** (maintainer): an endpoint that changes chain behind the same URL goes unnoticed until the operator restarts or the URL changes |
   | K-2 | `CursorAheadOfChain` text said it stays until cleared | **Fixed** in shop-operator #13 (merged `c72323b`, unreleased: the live message is still the old one) and contracts/operator.md; behaviour unchanged |
   | K-3 | while `CursorAheadOfChain` lasts, its message holds the head, so status is rewritten every pass | **Defer**: noise only |
+  | K-5 | with the operator down nothing updates `PaymentsWatching`, so it keeps its last value (by design of the code; not sampled live) | **Defer**: known limitation, an external alert would be needed |
   | K-4 | quickstart 8 names the policy `shophub-shop-delete-guard` | **Fix** in T028 |
 
 ---
