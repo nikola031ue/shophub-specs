@@ -25,6 +25,16 @@ Paths are relative to the workspace; repositories are siblings of `shophub-specs
 - [ ] T006 [P] [US1] helm-charts `charts/shophub-discord` 0.3.0: `templates/alertmanagerconfig.yaml` for `platform-alerts-discord-webhook` (contracts/monitoring.md "Routes") ; only where the CRD exists (FR-017, FR-020, FR-022)
 - [ ] T007 [US1] Roll out and check live: merge and bring up `prometheus-crds`, `shophub` 0.3.0, `shophub-discord` 0.3.0 and `monitoring`; the host's file systems are measured; quickstart Phase 1 with the real Discord endpoint; record times and memory (FR-006, FR-019, SC-001, SC-009, SC-011)
 
+  Progress (2026-11-29):
+  - T001 open. Checked: no `.wslconfig` in the profile, `MemTotal` still 7.8 GB, WSL up for 16.5 h (not shut down), Firefox and Chrome running;
+    1.95 GB free (needs 4), 7.9 GB of commit left (needs 5). T007 waits for it.
+  - T004 to T006: helm-charts #16, CI green, not merged. Rules: 27 changed versions, all noticed after two tests were strengthened.
+  - T002, T003: kube-state #22, CI green incl. e2e on kind, not merged. Found and fixed on the way: the Grafana chart's role reads every Secret of the
+    cluster (own role, ConfigMaps only; kube-state-metrics without secrets too); node-exporter on the host network would escape
+    NetworkPolicies; the stack drops the node's network series; `check-images.sh` took a YAML separator for an image (fixed in both
+    repositories); the e2e DNS probe lost its output.
+  - The chart versions are raised in kube-state in a third PR after #16 is published. `memory` is not a required check (to be decided).
+
 **Checkpoint**: MVP demoable. Commit (spec repo).
 
 ## Phase 2: Per-shop dashboards and alerts (US1, US2, US3)

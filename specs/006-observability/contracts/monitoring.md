@@ -49,7 +49,7 @@ JSON, entry point `websecure`: time, `RequestHost`, method, path without query, 
 ## Access
 
 Grafana: `https://grafana.localhost` (Ingress in `monitoring`, default certificate), sign-in with Secret `monitoring-grafana`. No anonymous access, no sign-up, its own `/metrics` off. No other
-monitoring Service has a route. Fallback: `kubectl -n monitoring port-forward svc/kps-grafana 3000:80`. NetworkPolicy `monitoring`: ingress only from within the namespace, Grafana's
+monitoring Service has a route. Fallback: `kubectl -n monitoring port-forward svc/monitoring-grafana 3000:80`. NetworkPolicy `monitoring`: ingress only from within the namespace, Grafana's
 port also from Traefik's pods, and TCP 4318 (Tempo) from `shops` and `shophub`. It is an extra manifest in the `monitoring` release's values.
 
 ## Retention and intake

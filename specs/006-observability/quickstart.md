@@ -18,7 +18,7 @@ Live checks use throwaway shops; hand changes are recorded and undone at once. C
 2. Sign in at `https://grafana.localhost`. Expected: the platform dashboard with CPU, memory, file system and network of the cluster, operator and ShopHub up.
 3. Scale the operator to 0 (hand change). Expected: a message on `platform-alerts` within 5 min; back to 1: "resolved" within 5 min (SC-001).
 4. Cluster alerts: the `promtool` results in helm-charts CI; live, the host's file systems are measured (R7).
-5. `https://grafana.localhost`: sign-in page. Without sign-in, `/api/search` answers 401 and `/metrics` 404. `kubectl get ingress -A`: no other monitoring route (SC-009).
+5. `https://grafana.localhost`: sign-in page. Without sign-in, `/api/search` answers 401 and `/metrics` redirects to the sign-in. `kubectl get ingress -A`: no other monitoring route (SC-009).
 6. From another pod outside `monitoring`, Prometheus, Alertmanager and kube-state-metrics refuse the connection (FR-006).
 
 ## Phase 2
