@@ -4,8 +4,12 @@
 
 - One manager Runnable, leader election only (1 active replica).
 - Every `payments.pollSeconds` (12): `eth_blockNumber`; `confirmed = head − confirmations`.
-- Wallets in `shops` with `status.payments.scannedThroughBlock` unset start at `confirmed`.
-- `from = min(cursor) + 1`; for each range of ≤ `logsBlockRange` blocks up to `confirmed`:
+- Wallets in `shops` with `status.payments.scannedThroughBlock` unset start (0.4.2) at the last
+  confirmed block not after their creation − 5 min, at most 7 days back (before 0.4.2: at
+  `confirmed`, which lost payments made during a provider outage, K-6).
+- At most 30 ranges per pass. Each range (0.4.2, K-9) starts after the **highest** cursor still
+  below `confirmed` and covers the Wallets at that cursor, without those whose shop failed in this
+  pass. For each range of ≤ `logsBlockRange` blocks up to `confirmed`:
   `eth_getLogs{address: tokenAddress, topics: [Transfer, null, [wallet topics]], fromBlock,
   toBlock}`; group logs by `to`; for every Wallet whose cursor is below the range end, post
   `/internal/chain` to its shop (label `shophub.io/shop`) with that Wallet's transfers in
@@ -21,8 +25,7 @@
   current head gets `lastError = CursorAheadOfChain` and is left out of the pass; the value is
   kept. The error clears itself with the first advance after the chain passes the position (a
   confirmed block above it); blocks up to the position are not read. An admin can instead clear
-  `status.payments`: the Wallet then starts at the confirmed head (transfers before that are not
-  read). An endpoint more than 6 blocks behind also causes it, until that endpoint catches up.
+  `status.payments`: the Wallet then starts like a new one (0.4.2; before: at the confirmed head). An endpoint more than 6 blocks behind also causes it, until that endpoint catches up.
 - No RPC Secret: `lastError = RPCCredentialsMissing`. No `tokenAddress`: the watcher idles.
 - The watcher writes only `status.payments`. The **Wallet controller** derives `PaymentsWatching`
   from it every minute: `TokenNotConfigured`, `Starting`, the watcher's `lastError`, **`Stalled`**
@@ -34,7 +37,8 @@
 
 Finalizer `shophub.io/in-use-protection` is removed only when no Shop references the Wallet
 (002), **and** either the owning Shop (label `shophub.io/shop`) is gone or being deleted with
-`shophub.io/delete-requested`, **or** it is fully rolled out (R10) and
+`shophub.io/delete-requested`, **or** it is fully rolled out (R10) to the address of the Wallet it
+references now (0.4.2, K-14; Deployment read from the API server) and
 `GET /internal/wallets/{address}/waiting` answers `0`. While held: `Ready=False`,
 reason `WaitingForOrders`, requeue every 60 s. The watcher keeps reading the Wallet until it is
 gone.

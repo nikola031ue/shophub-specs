@@ -629,7 +629,7 @@ denied; a status with an older `observedGeneration` maps to "being prepared".
 
 ## Phase 5: Polish
 
-- [ ] T028 [P] READMEs via PRs (opened 2026-11-29: shop #10, shop-operator #14, kube-state #18; **ask before each merge**): shop (payments, internal port,
+- [x] T028 [P] READMEs via PRs (merged 2026-11-29: shop #10, shop-operator #14, kube-state #18): shop (payments, internal port,
   settings), shop-operator (watcher settings, token and Remix deploy, RPC Secret, delete guard),
   kube-state (RPC Secret as a hand-made step next to the Discord token; `payments.tokenAddress`).
 - [ ] T029 Self-review of all 005 PRs (findings with file and issue); plan.md "Deferred
@@ -640,27 +640,36 @@ denied; a status with an older `observedGeneration` maps to "being prepared".
 
   | # | Finding | Proposal |
   |---|---|---|
-  | G-1 | 3 admin labels untested | **Fix**: small page test in `shop` |
-  | G-2 | duplicate and late not tested through HTTP | **Fix**: one API test per store |
-  | G-3 | real page against real backend, MetaMask | **Defer**: needs a browser test setup; two live payments and a live order page exist |
-  | G-4 | real watcher with real shop for unmatched transfers | **Defer**: a cross-repository test; both sides are tested against the contract |
-  | G-5 | DEV-1's limit not tested | **Defer**: depends on real block times; measured live |
+  | G-1 | 3 admin labels untested | **Fixed** in shop #11 (open, waits for the maintainer) |
+  | G-2 | duplicate and late not tested through HTTP | **Fixed** in shop #11 (open, waits for the maintainer) |
+  | G-3 | real page against real backend, MetaMask | **Deferred** (maintainer): needs a browser test setup; two live payments and a live order page exist |
+  | G-4 | real watcher with real shop for unmatched transfers | **Deferred** (maintainer): a cross-repository test; both sides are tested against the contract |
+  | G-5 | DEV-1's limit not tested | **Deferred** (maintainer): depends on real block times; measured live |
   | K-1 | the chain id is checked only on a new connection | **Known limitation** (maintainer): an endpoint that changes chain behind the same URL goes unnoticed until the operator restarts or the URL changes |
   | K-2 | `CursorAheadOfChain` text said it stays until cleared | **Fixed** in shop-operator #13 (merged `c72323b`, unreleased: the live message is still the old one) and contracts/operator.md; behaviour unchanged |
-  | K-3 | while `CursorAheadOfChain` lasts, its message holds the head, so status is rewritten every pass | **Defer**: noise only |
+  | K-3 | while `CursorAheadOfChain` lasts, its message holds the head, so status is rewritten every pass | **Deferred** (maintainer): noise only |
   | K-5 | with the operator down nothing updates `PaymentsWatching`, so it keeps its last value (by design of the code; not sampled live) | **Deferred** (maintainer): known limitation, an external alert would be needed |
-  | K-6 | **Bug** (SC-004): `internal/chain/watcher.go` starts a new Wallet at the confirmed head at its first successful read, and the shop takes orders without waiting for that. If the provider is down when a shop is created or its wallet changes, payments older than 6 blocks at recovery are never delivered, and the paid order then expires. Shown by a probe test (0 of 1 delivered) | **Fix** before closing: start no later than the Wallet's creation, with a test |
-  | K-8 | `pairing` (kube-state) runs on every PR but is not in GitHub's required checks, so a red `pairing` doesn't block a merge. The hard rollout rule was kept by hand | **Fix**: add it to branch protection (a GitHub setting, needs the maintainer's OK) |
-  | K-9 | **Bug** (contracts/operator.md "others go on", FR-008): every pass starts at the lowest position of any Wallet and reads at most 300 blocks. Once one shop has not accepted deliveries for more than 300 blocks (about an hour), no other shop's position moves, and the watcher retries every second instead of every 12 s. Probe with 2 shops: 200 blocks behind, the healthy shop got its payment; 500 blocks behind, it got 0 of 1 (stuck at block 304 of 518) | **Fix** before closing: a failing shop must not hold back the range, with a test |
-  | K-10 | `shop` `wallet.ts`: MetaMask's `accountsChanged` is not followed and the first account is kept, so "switch accounts in MetaMask" on the order page only works after a reload (read in the code) | **Fix**: ask MetaMask for the account at each pay and checkout, with a page test |
-  | K-11 | `shop` `order-page.ts`: "Pay with MetaMask" stays usable after the deadline until the order expires (up to 3 min); such a payment is `late` and lost (read in the code) | **Fix**: hide it after the deadline, with a page test |
-  | K-12 | `shop` `order-page.ts`: if a sent transaction fails or is dropped, the page says "confirming" until the order expires; no retry button (read in the code) | **Defer**: no payment is lost, the order expires |
+  | K-6 | **Bug** (SC-004): `internal/chain/watcher.go` starts a new Wallet at the confirmed head at its first successful read, and the shop takes orders without waiting for that. If the provider is down when a shop is created or its wallet changes, payments older than 6 blocks at recovery are never delivered, and the paid order then expires. Shown by a probe test (0 of 1 delivered) | **Fixed** in shop-operator #15 (open, waits for the maintainer) |
+  | K-8 | `pairing` (kube-state) runs on every PR but is not in GitHub's required checks, so a red `pairing` doesn't block a merge. The hard rollout rule was kept by hand | **Fixed** (maintainer's OK, 2026-11-29): `pairing` is a required check; nothing else in the protection changed |
+  | K-9 | **Bug** (contracts/operator.md "others go on", FR-008): every pass starts at the lowest position of any Wallet and reads at most 300 blocks. Once one shop has not accepted deliveries for more than 300 blocks (about an hour), no other shop's position moves, and the watcher retries every second instead of every 12 s. Probe with 2 shops: 200 blocks behind, the healthy shop got its payment; 500 blocks behind, it got 0 of 1 (stuck at block 304 of 518) | **Fixed** in shop-operator #15 (open, waits for the maintainer) |
+  | K-10 | `shop` `wallet.ts`: MetaMask's `accountsChanged` is not followed and the first account is kept, so "switch accounts in MetaMask" on the order page only works after a reload (read in the code) | **Fixed** in shop #11 (open, waits for the maintainer) |
+  | K-11 | `shop` `order-page.ts`: "Pay with MetaMask" stays usable after the deadline until the order expires (up to 3 min); such a payment is `late` and lost (read in the code) | **Fixed** in shop #11 (open, waits for the maintainer) |
+  | K-12 | `shop` `order-page.ts`: if a sent transaction fails or is dropped, the page says "confirming" until the order expires; no retry button (read in the code) | **Deferred** (maintainer): no payment is lost, the order expires |
   | K-13 | kube-state README said shops refuse checkout without the RPC Secret; they take orders, unread (the cause behind K-6) | **Fixed** in the T028 PR |
+  | K-14 | **Bug** (FR-012, SC-005): the Wallet controller released an old Wallet when the Deployment looked rolled out, without checking that it already has the new address. Right after a wallet change, or while the new Wallet or the channel isn't Ready, the old Deployment looks finished, so the old Wallet went while copies still took orders to it. Scenario 7 missed it because an order waited. envtest: released at once | **Fixed** in shop-operator #15 |
+  | K-15 | **Bug** (FR-014, SC-006): the panel looked only at the Shop's own generations, so a saved change that isn't applied yet (up to 30 s with two ShopHub copies, longer while the API server fails) still showed `ready` with the old settings. Scenario 7 saw it in the reply to the change | **Fixed** in shophub #17 (ShopHub 0.3.1, not in the approved releases: maintainer's decision) |
+  | K-16 | `Reconciler.cs`: if the other ShopHub copy holds the lock, a wake-up is lost and the change is applied up to 30 s later (read in the code) | **Defer**: with K-15 the panel says "being prepared" meanwhile |
+  | K-17 | a Wallet without the `shophub.io/shop` label is never read, although a Shop can use it (read in the code) | **Defer**: ShopHub always sets the label; only hand-made Wallets are affected |
+
+  Review scope: the watcher, Wallet deletion, shop matching, expiry, order and cart page, ShopHub #16 with the
+  reconciler and the state mapping, and the operator's deployment wiring (shop Deployment, Service,
+  NetworkPolicy, Secrets, `main.go`, chart deployment, guard and egress policy). K-6, K-9, K-14, K-15 are
+  proven by a failing test.
   | K-7 | the operator log from 2026-11-28 23:49 to 2026-11-29 00:23 UTC is in no secret sweep | **Known limitation** (maintainer): its pod was removed by the Scenario 6 hand change |
-  | G-6 | no test restarts the watcher (new instance, stored position) | **Fix**: small test; the probe passes |
-  | G-7 | no test for a provider failing after it worked (head or logs) | **Fix**: small test |
-  | G-8 | no test for a payment in time but received after the deadline | **Fix**: store test, both stores |
-  | G-9 | no test that transfers are stored before the chain progress | **Fix**: API test with a failing store |
+  | G-6 | no test restarts the watcher (new instance, stored position) | **Fixed** in shop-operator #15 (open, waits for the maintainer) |
+  | G-7 | no test for a provider failing after it worked (head or logs) | **Fixed** in shop-operator #15 (open, waits for the maintainer) |
+  | G-8 | no test for a payment in time but received after the deadline | **Fixed** in shop #11 (open, waits for the maintainer) |
+  | G-9 | no test that transfers are stored before the chain progress | **Fixed** in shop #11 (open, waits for the maintainer) |
   | K-4 | quickstart, data-model and contracts/operator.md named the policy `shophub-shop-delete-guard` | **Fixed** (T028) |
 
 ---

@@ -135,7 +135,14 @@ Rollout order: ShopHub 0.3.0 (the annotation is harmless without the guard) befo
 
 ## Deferred follow-ups
 
-None yet.
+From the T029 self-review (details and reasons in tasks.md T029):
+
+- G-3 real page with the real back end and MetaMask; G-4 real watcher with the real shop for
+  unmatched transfers; G-5 a test of DEV-1's limit.
+- K-3 status rewritten on every pass while `CursorAheadOfChain` lasts; K-5 `PaymentsWatching` keeps its
+  last value while the operator is down; K-12 no retry for a failed transaction on the order page.
+- Known limitations: K-1 the chain id is checked only on a new connection; K-7 the operator log from
+  2026-11-28 23:49 to 2026-11-29 00:23 UTC is in no secret sweep.
 
 ## Complexity Tracking
 
