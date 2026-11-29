@@ -666,7 +666,19 @@ denied; a status with an older `observedGeneration` maps to "being prepared".
   ShopHub 0.3.1 (chart 0.2.3, kube-state #19), operator 0.4.2 (chart 0.5.2, #20), shop 0.3.1 (#21); CI
   green on every PR and on `main`. A new Wallet (`sngbtmput6-w1`, created 12:52:13 UTC) was reading with
   `PaymentsWatching=True` within 34 s of the shop's creation.
-  Open: one live payment by A on the new code (SC-001), then cleanup.
+  **Live payment on the new code** (shop 0.3.1, operator 0.4.2; order `9ANJX0K7A9`, 1 x Item 2, A to C, created
+  13:08:00.6 UTC): tx `0x190a2948…6a3e` in block 12236982 (13:11:12), exactly 2.25 mUSDT; the shop recorded
+  it at 13:12:27.5 (75.5 s after the block). Paid with the same tx on all 3 copies, the only payment,
+  none unmatched, nothing waiting, stock 5 to 4; A 992.50, C 7.50 mUSDT (one Sepolia node); no operator error.
+  - **SC-001 time not shown yet.** The maintainer's times (Confirm 13:11:00, Paid 13:11:12 UTC) are both
+    exact block times (12236981 and 12236982), and "Paid" at 13:11:12 is impossible before 6
+    confirmations: the page shows the block's time there. Recorded Paid at 13:12:27.5, with the page's
+    5 s poll at most 13:12:32.5, so SC-001 holds if Confirm was at 13:10:32.5 or later. If 13:11:00 was
+    the click, it took 87.5 s (92.5 s with the poll).
+  - **Sweep 3** (after the payment): 18 values, **0 matches**, incl. the operator logs saved before both
+    rollouts. Not covered: the replaced ShopHub pods' logs, the last seconds of the replaced operator
+    pods, the test owner's password.
+  Open: the Confirm time, then delete `sngbtmput6` through ShopHub.
   Known leftover: the comment on `PaymentsReasonCursorAheadOfChain` (`api/v1alpha1/wallet_types.go`) still says that
   clearing `status.payments` starts at the confirmed head (comment only, not in the CRD).
 
