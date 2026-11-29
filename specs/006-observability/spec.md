@@ -15,17 +15,37 @@ PaymentsWatching can't report it, K-5), watcher lagging, shop not ready; D-3: th
 Wallet create/delete with Wallet and shop names. Everything deployed through helm-charts + kube-state
 like the rest. No tracing."
 
-Principle VII was deferred by spec 002 and again by 003, 004 and 005. This feature ends that deferral,
-except for what "Deviations" lists. It also closes three carried-over items: 004 D-3, the 004
+The request's "No tracing" was withdrawn by the maintainer the same day (Clarifications).
+
+Principle VII was deferred by spec 002 and again by 003, 004 and 005. This feature ends that deferral
+in full, with no deviation. It also closes three carried-over items: 004 D-3, the 004
 self-review finding #9 (entry point access log and unambiguous names) and 005 K-5.
 
 The only user is the **maintainer**. Shop owners and buyers see nothing new.
+
+## Clarifications
+
+### Session 2026-11-29
+
+- Q: One per-shop dashboard with a selector, or one per shop? → A: one per shop. The operator creates each
+  shop's dashboard from one template as an object owned by the Shop, so it is loaded
+  automatically and goes with the shop (FR-012).
+- Q: Where do alerts about one shop go? → A: to that shop's own channel and to the platform's channel
+  (FR-018). Planning must check whether a channel gives a delivery address the alerting can use, and if
+  not, say what is needed.
+- Q: Tracing? → A: minimal tracing is included: the ShopHub and shop back ends, viewable with the
+  dashboards (User Story 4). Not the front ends, not the operator. No deviation from Requirement 4.1
+  or Principle VII is needed.
+- Q: Memory and retention? → A: at most 2.5 GB of memory for the monitoring (SC-011); metrics, logs
+  and traces are kept for 3 days (FR-021).
+- Accepted as written: the additions that Requirement 4.1 makes mandatory, the new releases, planning
+  checks "SafeNaming", and no watchdog outside the cluster.
 
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Be told when something is broken (Priority: P1)
 
-The maintainer gets a message on the platform's alert channel when the operator is down, payments are
+The maintainer gets a message on the platform's alert channel, and for one shop also on its own, when the operator is down, payments are
 no longer being read, or a shop isn't ready, and another message when it is over.
 
 **Why this priority**: today nobody notices an operator outage. Payments stop being recognised and the
@@ -42,7 +62,7 @@ message about exactly that arrives, and a second one after recovery.
    for a shop's address, **Then** within 5 more minutes a message names that shop and says payments are
    not being recognised.
 3. **Given** a shop that has been not ready for 10 minutes, **When** 5 more minutes pass, **Then** a
-   message naming that shop has arrived.
+   message naming that shop has arrived on that shop's own channel and on the platform's channel.
 4. **Given** any of these alerts, **When** the cause is gone, **Then** within 5 minutes a message says it is
    resolved.
 5. **Given** a shop that is being created, changed or deleted, **When** that takes less than 10 minutes,
@@ -54,8 +74,9 @@ message about exactly that arrives, and a second one after recovery.
 
 ### User Story 2 - See the state of the platform, the payments and each shop (Priority: P2)
 
-The maintainer opens three dashboards: the platform (cluster, operator, ShopHub), the payments (orders
-waiting, paid and expired; how far payment reading is behind) and a shop (its resources and traffic).
+The maintainer opens the platform dashboard (cluster, operator, ShopHub), the payments dashboard (orders
+waiting, paid and expired; how far payment reading is behind) or a shop's own dashboard (its resources and
+traffic).
 
 **Why this priority**: Requirement 4.1 names these numbers, and an alert only says that something is
 wrong, not what.
@@ -65,8 +86,8 @@ the same numbers, without any step for that shop.
 
 **Acceptance Scenarios**:
 
-1. **Given** a new shop, **When** it becomes ready, **Then** within 5 minutes its data is on the dashboards
-   with no manual step.
+1. **Given** a new shop, **When** it becomes ready, **Then** within 5 minutes it has its own dashboard, showing its
+   data, with no manual step.
 2. **Given** a shop running 3 copies with 2 orders waiting, 3 paid and 1 expired, **When** the maintainer
    opens the payments dashboard, **Then** it shows 2, 3 and 1, not multiples of them.
 3. **Given** a known set of requests to a shop in the last 24 hours, **When** the maintainer opens its
@@ -75,8 +96,9 @@ the same numbers, without any step for that shop.
 4. **Given** payment reading is behind, **When** the maintainer opens the payments dashboard, **Then** it
    shows by how long, per shop.
 5. **Given** a shop owner or a buyer, **When** they try to open a dashboard, **Then** they can't.
-6. **Given** a deleted shop, **When** the maintainer opens the dashboards, **Then** it isn't shown as a
+6. **Given** a deleted shop, **When** 5 minutes have passed, **Then** its dashboard is gone, it isn't shown as a
    running shop and raises no alert.
+7. **Given** two shops, **When** the maintainer opens one's dashboard, **Then** it shows only that shop's data.
 
 ---
 
@@ -104,6 +126,26 @@ Wallet's creation before the old one's deletion, with Wallet and shop names.
 
 ---
 
+### User Story 4 - Follow one request through a back end (Priority: P4)
+
+The maintainer opens a slow or failed request to a shop or ShopHub and sees its steps with their times: the
+request, the database calls and the calls to other services.
+
+**Why this priority**: required by 4.1, but metrics and logs already answer most questions.
+
+**Independent Test**: place an order; its trace is found and shows the request with its database calls.
+
+**Acceptance Scenarios**:
+
+1. **Given** an order just placed in a shop, **When** the maintainer searches that shop's traces, **Then** the
+   request is found with its duration, result and database calls, and the shop it belongs to.
+2. **Given** ShopHub asks a shop something while answering a request, **When** the maintainer opens that
+   trace, **Then** both services' parts are in the same trace.
+3. **Given** a log entry written while a back end handled a request, **When** the maintainer looks at it,
+   **Then** it carries the trace's identifier, which finds the trace.
+
+---
+
 ### Edge Cases
 
 - **Several copies**: ShopHub and the shops run 2 or 3 copies over one database. Counts of orders are
@@ -112,6 +154,12 @@ Wallet's creation before the old one's deletion, with Wallet and shop names.
   the alerts about the operator and the shops don't depend on it. Dashboards show "no data", not the last value.
 - **Alert delivery and the operator**: the alert channel is created by the operator, but delivering an
   alert must work while the operator is down.
+- **A shop's own channel is missing or its delivery fails**: the platform's channel still gets the message.
+- **A shop is being deleted while its alert fires**: the alert ends; its channel goes with it, and the
+  platform's channel gets the "resolved" message.
+- **A shop's dashboard is changed or deleted by hand**: the operator restores it.
+- **The template changes with a new operator version**: every existing shop's dashboard is updated.
+- **The trace store is down**: requests are answered as fast as before; the traces of that time are lost.
 - **The cluster or the monitoring itself is down**: no alert can be sent. Known limitation; an outside
   watchdog is out of scope.
 - **Discord is unreachable**: the alert is retried and stays visible on the dashboards.
@@ -163,9 +211,9 @@ Wallet's creation before the old one's deletion, with Wallet and shop names.
 - **FR-011**: There MUST be a platform dashboard (cluster resources, operator up or down, ShopHub, shops
   ready and not ready, current alerts) and a payments dashboard (orders waiting, paid and expired and payment
   reading lag, in total and per shop).
-- **FR-012**: There MUST be a per-shop dashboard with FR-001's resources, FR-005's traffic and FR-003's orders of that
-  shop. [NEEDS CLARIFICATION: Q1 - one per-shop dashboard with a shop selector, or a separate dashboard
-  for every shop, created and removed with it?]
+- **FR-012**: Every shop MUST have its own dashboard with FR-001's resources, FR-005's traffic and FR-003's orders of
+  that shop only. The operator MUST create it from one template as a derived resource owned by the Shop, keep it up
+  to date, and it MUST disappear with the Shop (Principle V).
 - **FR-013**: Dashboards MUST be available only to maintainers, after signing in. They MUST come from git, so a
   new cluster has them without manual work.
 
@@ -179,23 +227,36 @@ Wallet's creation before the old one's deletion, with Wallet and shop names.
 - **FR-017**: Alerts MUST be delivered to the platform's existing alert channel, with the affected component
   or shop, and a message when resolved. Related alerts MUST be grouped, and an unresolved one repeated at
   most every 4 hours. Delivery MUST work while the operator is down.
-- **FR-018**: [NEEDS CLARIFICATION: Q2 - do alerts about one shop go only to the platform's alert channel, or also
-  to that shop's own channel?]
+- **FR-018**: An alert about one shop (not ready, or its payments not read) MUST go to that shop's own channel and to the
+  platform's channel, and to no other shop's. The delivery to a shop's channel MUST be set up automatically
+  with the shop and removed with it; a channel's delivery address is a secret and MUST be used by reference only.
+
+**Traces**
+
+- **FR-023**: The ShopHub and shop back ends MUST record a trace for every request they answer, with its duration, result,
+  database calls and calls to other services, and the shop it belongs to. A call from one of these services
+  to another MUST continue the same trace. Health and metrics requests are not traced.
+- **FR-024**: Traces MUST be searchable by service, shop, duration and failure, in the same place as the dashboards, and
+  a log entry written during a request MUST carry that request's trace identifier.
+- **FR-025**: Traces MUST NOT contain request or response bodies, cookies, authorization headers, passwords or
+  values passed to the database. New shops MUST be traced with no manual step.
 
 **Delivery and safety**
 
 - **FR-019**: Everything MUST be installed by the platform's existing charts and cluster state repositories in
   their fixed layout, from an empty cluster with one command. The only new manual step MAY be one
   Secret for the dashboards' sign-in. ShopHub's chart MUST use the monitoring stack (Requirement 3.3).
-- **FR-020**: No secret MUST appear in metrics, logs, dashboards, alert messages or any repository. Client
-  addresses and order references in logs MUST be visible only to maintainers.
-- **FR-021**: Metrics and logs MUST be kept for 7 days within a fixed disk size; reaching it removes the oldest.
+- **FR-020**: No secret MUST appear in metrics, logs, traces, dashboards, alert messages or any repository. Client
+  addresses and order references in logs and traces MUST be visible only to maintainers.
+- **FR-021**: Metrics, logs and traces MUST be kept for 3 days within a fixed disk size; reaching it removes the oldest.
 - **FR-022**: Failure or absence of the monitoring MUST NOT affect ShopHub, shops, payments or the operator.
 
 ### Key Entities
 
 - **Shop metrics**: one shop's copies, resources, requests, traffic, and orders by state.
 - **Payment reading state**: per Wallet, how far behind and the reason when it fails.
+- **Shop dashboard**: one per shop, derived from the template, owned by the Shop.
+- **Trace**: one request to a back end with its steps and times.
 - **Alert**: what is broken, where (component or shop), since when, firing or resolved.
 - **Access log entry**: one request at the entry point and the shop or ShopHub it went to.
 - **Wallet event**: creation or deletion of a Wallet, with Wallet name, shop name and time.
@@ -207,10 +268,12 @@ Wallet's creation before the old one's deletion, with Wallet and shop names.
 - **SC-001**: The message about a stopped operator arrives within 5 minutes, and "resolved" within 5 minutes of
   its return.
 - **SC-002**: The message about payments not being read arrives within 10 minutes of the last successful read.
-- **SC-003**: The message about a shop that isn't ready arrives within 15 minutes; 0 messages about shops that
+- **SC-003**: The message about a shop that isn't ready arrives on both channels within 15 minutes and on 0 other
+  shops' channels; 0 messages about shops that
   are created, changed or deleted normally.
 - **SC-004**: In 24 hours of normal operation, 0 alert messages are sent.
-- **SC-005**: A new shop's data is visible within 5 minutes of ready, with 0 manual steps.
+- **SC-005**: A new shop's own dashboard shows its data within 5 minutes of ready, with 0 manual steps, and is gone
+  within 5 minutes of the shop's deletion.
 - **SC-006**: For a known set of requests and orders on a shop with 3 copies, 100% of the shown counts (by status
   class, 404s per endpoint, orders by state) are exact.
 - **SC-007**: 100% of Wallet creations and deletions in a test run are found in the logs, each once,
@@ -218,30 +281,26 @@ Wallet's creation before the old one's deletion, with Wallet and shop names.
 - **SC-008**: Logs of a replaced copy are found for 100% of the checked components, and a request's access log
   entry within 1 minute.
 - **SC-009**: 0 dashboards and 0 metrics can be opened without a maintainer's sign-in from outside the cluster.
-- **SC-010**: 0 known secrets are found in metrics, stored logs, dashboards, alert messages and repositories.
-- **SC-011**: With 2 shops running, monitoring uses at most 2 GB of memory, and ShopHub, shops and the operator
+- **SC-010**: 0 known secrets are found in metrics, stored logs, traces, dashboards, alert messages and repositories.
+- **SC-011**: With 2 shops running, monitoring (metrics, logs, traces, dashboards, alerting) uses at most 2.5 GB of memory, and ShopHub, shops and the operator
   restart 0 times because of it in 24 hours.
 - **SC-012**: With the monitoring stopped, an order can still be placed and paid and a shop created.
-
-## Deviations
-
-- **DEV-1 (maintainer, 2026-11-29): no tracing.** Requirement 4.1 and Principle VII both demand traces for every
-  shop. The maintainer left them out to keep the project small, so this part is **not met**. The constitution
-  allows this only as a project-wide "Recorded deviation", so it MUST be amended (a PR, the
-  maintainer's approval) before this feature is implemented.
+- **SC-013**: For 20 known requests to a shop and ShopHub, 100% are found as traces within 1 minute, each with its database
+  calls and the right shop or ShopHub.
 
 ## Assumptions
 
 - **Included although the request doesn't list them**: FR-005's traffic numbers, FR-016's cluster alerts and the
   maintainer-only access. Requirement 4.1 and Principle VII make them mandatory, and no deviation was requested.
-- **Products**: the request names kube-prometheus-stack, Grafana, Loki and Promtail or Alloy; plan.md makes the choice
+- **Products**: the maintainer named kube-prometheus-stack, Grafana (shop dashboards as ConfigMaps loaded by its
+  sidecar), Loki with Promtail or Alloy, and OpenTelemetry with Tempo; plan.md makes the remaining choices
   (also whether the entry point's version offers "SafeNaming", not checked yet) and pins versions.
 - **Orders by state** are the stored totals of a shop. Orders of deleted shops are gone with them.
 - **Thresholds**: 5 minutes for payment reading is the platform's existing "stalled" limit; 10 minutes for a
   shop is when the panel already says "needs attention".
 - **Local resources**: the cluster has about 8 GB of memory in total, so everything runs as one copy, without
   high availability.
-- **Out of scope**: tracing (DEV-1), dashboards for shop owners (optional in 4.1), alerts about order
+- **Out of scope**: tracing of the front ends, the operator, the entry point and the databases themselves, dashboards for shop owners (optional in 4.1), alerts about order
   events, a watchdog outside the cluster, long-term storage, monitoring of other clusters.
 
 ## Dependencies
