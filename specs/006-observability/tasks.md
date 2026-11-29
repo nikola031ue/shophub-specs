@@ -72,7 +72,7 @@ Paths are relative to the workspace; repositories are siblings of `shophub-specs
 - [x] T012 [US2] helm-charts `charts/shop-operator` 0.6.0: template ConfigMap `shop-dashboard-template` with resources, readiness and payment reading, mounted with a checksum annotation; flags; Role for ConfigMaps and AlertmanagerConfigs in `shops`; PodMonitors for operator and shops; NetworkPolicy for port 8080; all of it only where the CRDs exist, tested with and without (FR-002, FR-012, FR-018, FR-022)
 - [x] T013 [US1] Rules `ShopNotReady` (all three sources) and `PaymentsNotRead` in `charts/shophub/charts/monitoring/templates/rules.yaml` with tests for create, change, delete, operator down, payments off, a changed reason; `charts/shophub` 0.3.1 (FR-004, FR-015, SC-002, SC-003)
 - [x] T014 Release operator 0.5.0 and the charts; kube-state PR; bring up (ask each time)
-- [ ] T015 [US1] Live check: quickstart Phase 2 with two throwaway shops; record times; delete them through ShopHub (SC-002, SC-003, SC-005, SC-007)
+- [x] T015 [US1] Live check: quickstart Phase 2 with two throwaway shops; record times; delete them through ShopHub (SC-002, SC-003, SC-005, SC-007)
 
   Progress (2026-11-29), code and CI only, nothing merged:
   - T008 to T011: shop-operator #16, lint and tests green; 29 behaviours broken on purpose, all noticed (four tests were too weak at first, one was flaky: fixed).
@@ -106,7 +106,9 @@ Paths are relative to the workspace; repositories are siblings of `shophub-specs
       configuration (no URL, no credential). Not swept: the test owner's password, the Discord messages.
     - Memory: monitoring about 850 MiB (Phase 1: 725), 0 restarts. Windows 1.46 GB free at the end.
     - The operator's log was saved before each stop; lines between a save and the pod's end (the restart test) are missing. The test owner `t015-live@example.test` stays (no delete endpoint).
-    - T015 stays open until the maintainer confirms the messages in Discord.
+    - Maintainer's check (2026-11-30): all 12 messages in `platform-alerts`, readable. **Phase 2 closed.**
+    - **ShopNotReady's extra database check was not shown to be needed live**: with the operator running, it noticed the stopped database itself within 53 s. The check matters only
+      while the operator is down (or misses it); that combination is covered by promtool tests, not observed live.
 
 **Checkpoint**: US1 complete. Commit.
 
