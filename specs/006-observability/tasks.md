@@ -74,6 +74,14 @@ Paths are relative to the workspace; repositories are siblings of `shophub-specs
 - [ ] T014 Release operator 0.5.0 and the charts; kube-state PR; bring up (ask each time)
 - [ ] T015 [US1] Live check: quickstart Phase 2 with two throwaway shops; record times; delete them through ShopHub (SC-002, SC-003, SC-005, SC-007)
 
+  Progress (2026-11-29), code and CI only, nothing merged:
+  - T008 to T011: shop-operator #16, lint and tests green; 29 behaviours broken on purpose, all noticed (four tests were too weak at first, one was flaky: fixed).
+  - T013: helm-charts #17 (`shophub` 0.3.1), green; 25 of 26 mutations noticed, the other is equivalent. kube-state #24 (`shophub_wallet_created`), green, e2e checks the Shop
+    and Wallet metrics on real objects. Changed from the contract: one condition instead of two, because two rules of one name would
+    resolve each other's alert; "never read" is covered by the Wallet's creation time.
+  - T012: helm-charts #18 (chart 0.6.0), draft: everything green except `install`, which needs the released image 0.5.0.
+  - Scratch scripts that change the cluster now refuse an import, and a run without LIVE_RUN and a flag.
+
 **Checkpoint**: US1 complete. Commit.
 
 ## Phase 3: App metrics (US2)

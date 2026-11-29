@@ -22,6 +22,7 @@ under 2,384 MiB, including the containers that prometheus-operator makes at run 
 | `shophub_shop_deletion_timestamp{shop}` | Unix seconds, 0 | kube-state-metrics |
 | `shophub_wallet_condition{shop,wallet,type,reason}` | 1, 0 | kube-state-metrics |
 | `shophub_wallet_scanned_through_time{shop,wallet}` | Unix seconds | kube-state-metrics |
+| `shophub_wallet_created{shop,wallet}` | Unix seconds | kube-state-metrics |
 | `shop_orders{state="waiting"\|"paid"\|"expired"}` | gauge | shop, port 8082 `/metrics` |
 | `shop_database_bytes` | gauge | shop |
 | `http_request_duration_seconds` | histogram, route template as label (never the raw path) | shop, ShopHub |
@@ -32,7 +33,7 @@ under 2,384 MiB, including the containers that prometheus-operator makes at run 
 | Alert | Condition | For | Message within |
 |---|---|---|---|
 | `OperatorDown` | no available operator copy, or that metric absent | 2 m | 5 min (SC-001) |
-| `PaymentsNotRead` | a Wallet's reading is more than 5 min behind; or `PaymentsWatching` false for a reason other than `TokenNotConfigured` | 1 m; 5 m | 10 min (SC-002) |
+| `PaymentsNotRead` | the chain was last read for a Wallet more than 5 min ago, or never and it is older than that; not while payments are off (`TokenNotConfigured`), not for a shop being deleted | 1 m | 10 min (SC-002) |
 | `ShopNotReady` | Ready false, or fewer available copies than wanted, or no ready copy of its database (`<id>-redis` or `<id>-db-*`); not being deleted | 10 m | 15 min (SC-003) |
 | `ShopHubDown` | no available ShopHub copy | 2 m | 5 min |
 | `NodeNotReady` | node condition Ready false or unknown | 2 m | – |
