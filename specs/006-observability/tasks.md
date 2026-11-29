@@ -65,12 +65,12 @@ Paths are relative to the workspace; repositories are siblings of `shophub-specs
 
 **Independent test**: quickstart Phase 2.
 
-- [ ] T008 [P] [US2] shop-operator `internal/resources/monitoring.go`: builders for the dashboard ConfigMap and the AlertmanagerConfig (data-model.md `Per-shop objects.Dashboard`, `Per-shop objects.AlertmanagerConfig`); unit tests incl. names that need JSON escaping
-- [ ] T009 [US2] shop-operator `internal/controller/shop_controller.go`: apply both after the Deployment, kind detection, ConfigMap cache by label, flags (contracts/operator.md); never part of readiness; envtest: created, restored after a hand change, updated with a new template, gone with the Shop, CRD missing, webhook name not known yet (FR-002, FR-012, FR-018, FR-022, SC-005)
-- [ ] T010 [P] [US3] shop-operator `internal/controller/wallet_controller.go`: D-3 log lines (data-model.md `Wallet event (D-3)`); envtest: once each, after a restart, without the label (FR-010)
-- [ ] T011 [P] shop-operator `internal/resources/{resources,routing}.go`, `cmd/main.go`: port `metrics` 8082, `METRICS_PORT`, the optional tracing variables, the NetworkPolicy rule for Prometheus, operator metrics on 8080; unit tests (FR-006)
-- [ ] T012 [US2] helm-charts `charts/shop-operator` 0.6.0: template ConfigMap `shop-dashboard-template` with resources, readiness and payment reading, mounted with a checksum annotation; flags; Role for ConfigMaps and AlertmanagerConfigs in `shops`; PodMonitors for operator and shops; NetworkPolicy for port 8080; all of it only where the CRDs exist, tested with and without (FR-002, FR-012, FR-018, FR-022)
-- [ ] T013 [US1] Rules `ShopNotReady` (all three sources) and `PaymentsNotRead` in `charts/shophub/charts/monitoring/templates/rules.yaml` with tests for create, change, delete, operator down, payments off, a changed reason; `charts/shophub` 0.3.1 (FR-004, FR-015, SC-002, SC-003)
+- [x] T008 [P] [US2] shop-operator `internal/resources/monitoring.go`: builders for the dashboard ConfigMap and the AlertmanagerConfig (data-model.md `Per-shop objects.Dashboard`, `Per-shop objects.AlertmanagerConfig`); unit tests incl. names that need JSON escaping
+- [x] T009 [US2] shop-operator `internal/controller/shop_controller.go`: apply both after the Deployment, kind detection, ConfigMap cache by label, flags (contracts/operator.md); never part of readiness; envtest: created, restored after a hand change, updated with a new template, gone with the Shop, CRD missing, webhook name not known yet (FR-002, FR-012, FR-018, FR-022, SC-005)
+- [x] T010 [P] [US3] shop-operator `internal/controller/wallet_controller.go`: D-3 log lines (data-model.md `Wallet event (D-3)`); envtest: once each, after a restart, without the label (FR-010)
+- [x] T011 [P] shop-operator `internal/resources/{resources,routing}.go`, `cmd/main.go`: port `metrics` 8082, `METRICS_PORT`, the optional tracing variables, the NetworkPolicy rule for Prometheus, operator metrics on 8080; unit tests (FR-006)
+- [x] T012 [US2] helm-charts `charts/shop-operator` 0.6.0: template ConfigMap `shop-dashboard-template` with resources, readiness and payment reading, mounted with a checksum annotation; flags; Role for ConfigMaps and AlertmanagerConfigs in `shops`; PodMonitors for operator and shops; NetworkPolicy for port 8080; all of it only where the CRDs exist, tested with and without (FR-002, FR-012, FR-018, FR-022)
+- [x] T013 [US1] Rules `ShopNotReady` (all three sources) and `PaymentsNotRead` in `charts/shophub/charts/monitoring/templates/rules.yaml` with tests for create, change, delete, operator down, payments off, a changed reason; `charts/shophub` 0.3.1 (FR-004, FR-015, SC-002, SC-003)
 - [ ] T014 Release operator 0.5.0 and the charts; kube-state PR; bring up (ask each time)
 - [ ] T015 [US1] Live check: quickstart Phase 2 with two throwaway shops; record times; delete them through ShopHub (SC-002, SC-003, SC-005, SC-007)
 
@@ -81,6 +81,13 @@ Paths are relative to the workspace; repositories are siblings of `shophub-specs
     resolve each other's alert; "never read" is covered by the Wallet's creation time.
   - T012: helm-charts #18 (chart 0.6.0), draft: everything green except `install`, which needs the released image 0.5.0.
   - Scratch scripts that change the cluster now refuse an import, and a run without LIVE_RUN and a flag.
+
+  - Merged and released (2026-11-29, maintainer's approval): shop-operator #16 (`ac736a5`, tag and image `v0.5.0`), helm-charts #17 (`0c45b63`, `shophub` 0.3.1) and
+    #18 (`496aaef`, `shop-operator` 0.6.0, CRDs and RBAC from v0.5.0), kube-state #24 (`3ea95ca`) and #25 (chart versions, `78ffca0`).
+    CI of #18 found that the operator doesn't notice monitoring CRDs that appear after its start: the chart now restarts it then.
+  - **Not brought up yet (T014 open):** the cluster still runs chart 0.5.2 / operator 0.4.2 and `shophub` 0.3.0. The maintainer reboots with only VS Code and Docker; then
+    check memory (at least 2.5 GB free, else stop), bring up, then T015 (approved as written: two throwaway shops, real Discord channels and alerts, database stop, operator at 0
+    for about 12 min, wallet change, both deleted through ShopHub; tell the maintainer before it starts). Save the operator's log before the bring-up.
 
 **Checkpoint**: US1 complete. Commit.
 
