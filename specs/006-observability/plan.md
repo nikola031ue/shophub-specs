@@ -21,7 +21,7 @@ the platform and of every shop. Approach:
 **Language/Version**: Go 1.26 (shop-operator), .NET 10 (shop, shophub), YAML/Helm
 
 **Primary Dependencies**: prometheus-operator-crds 33.0.2 and kube-prometheus-stack 94.2.2 (both v0.95.2), Loki chart 21.6.4 (3.7.11), Alloy chart 1.16.0 (1.22.0), Tempo chart 3.2.1 (3.1.1);
-prometheus-net.AspNetCore 8.2.1; OpenTelemetry .NET 1.21.0, Npgsql.OpenTelemetry 10.0.4, StackExchange.Redis instrumentation 1.21.0-beta.1
+prometheus-net 8.2.1; OpenTelemetry .NET 1.21.0, Npgsql.OpenTelemetry 10.0.4, StackExchange.Redis instrumentation 1.21.0-beta.1
 
 **Storage**: local volumes for Prometheus (3 GB, 2 GB size limit), Loki (3 GB), Tempo (2 GB); 3 days
 

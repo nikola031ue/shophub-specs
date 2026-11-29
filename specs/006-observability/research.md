@@ -111,7 +111,7 @@ Real charts and images, one copy each. Load: 20 requests per second, each a 6-sp
 
 ## R8. App metrics (FR-003)
 
-- **Decision**: `prometheus-net.AspNetCore` 8.2.1 (stable) on its own port 8082, not on the public or internal port. The OpenTelemetry Prometheus exporter was not chosen: it has
+- **Decision**: `prometheus-net` 8.2.1 (stable; the core package is enough) on its own port 8082, not on the public or internal port. The OpenTelemetry Prometheus exporter was not chosen: it has
   long been prerelease. Orders by state are read from the database at scrape time (cached 10 s) and are the same on every copy, so queries use `max by (shop)`.
 - Redis: waiting = size of `shop:waiting`; paid = recorded minus unmatched payments; expired = all − waiting − paid. PostgreSQL: one `GROUP BY`.
 

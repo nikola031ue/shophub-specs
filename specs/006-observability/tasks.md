@@ -118,9 +118,15 @@ Paths are relative to the workspace; repositories are siblings of `shophub-specs
 
 **Independent test**: quickstart Phase 3.
 
-- [ ] T016 [P] [US2] shop `src/Shop.Api/Observability/Metrics.cs` and both stores: listener on `METRICS_PORT`, `shop_orders`, `shop_database_bytes`, HTTP histogram by route template; tests on PostgreSQL and Redis: exact counts over 3 store instances, port isolation, a failing database gives no value (FR-003, FR-006)
-- [ ] T017 [P] [US2] shophub `src/ShopHub.Api/Observability/Metrics.cs`: the same listener with HTTP metrics; tests for port isolation; `charts/shophub` 0.4.0: Service port, the existing NetworkPolicy in `templates/ingress.yaml` extended, ServiceMonitor in the subchart (FR-001, FR-006)
-- [ ] T018 [US2] Payments dashboard in `charts/shophub/charts/monitoring/` and the orders and database panels of the per-shop template in `charts/shop-operator` 0.6.1 (FR-011, FR-012)
+- [x] T016 [P] [US2] shop `src/Shop.Api/Observability/Metrics.cs` and both stores: listener on `METRICS_PORT`, `shop_orders`, `shop_database_bytes`, HTTP histogram by route template; tests on PostgreSQL and Redis: exact counts over 3 store instances, port isolation, a failing database gives no value (FR-003, FR-006)
+- [x] T017 [P] [US2] shophub `src/ShopHub.Api/Observability/Metrics.cs`: the same listener with HTTP metrics; tests for port isolation; `charts/shophub` 0.4.0: Service port, the existing NetworkPolicy in `templates/ingress.yaml` extended, ServiceMonitor in the subchart (FR-001, FR-006)
+- [x] T018 [US2] Payments dashboard in `charts/shophub/charts/monitoring/` and the orders and database panels of the per-shop template in `charts/shop-operator` 0.6.1 (FR-011, FR-012)
+  - **T016–T018 (2026-11-30), in open PRs, nothing merged or released:** shop #12, shophub #18, helm-charts #19, kube-state #26.
+    - The files are `ShopMetrics.cs` and `HubMetrics.cs`; the package is `prometheus-net` 8.2.1 (the listener and the labels are our own code, so `.AspNetCore` is not needed).
+    - Redis: the first version asked `INFO` through the client, which refuses it without admin mode, so light shops would have had no numbers. Found by the contract test; the numbers now come from one script.
+    - 9 mutations of shop's counting, isolation, labels, timeout and cache: 9 killed. ShopHub: no mutation run.
+    - The dashboards' order queries run in promtool with 3 copies; all 49 panel queries accepted by the live Prometheus (syntax only: no shop reports orders yet).
+    - Red until the release: helm-charts `install` (image 0.4.0) and kube-state `charts-exist`, `render`, `e2e` (charts 0.4.0, 0.6.1).
 - [ ] T019 Release shop 0.4.0, ShopHub 0.4.0 and the charts; kube-state PRs; bring up (ask each time)
 - [ ] T020 [US2] Live check: quickstart Phase 3 (the maintainer pays 3 orders with MetaMask)
 
