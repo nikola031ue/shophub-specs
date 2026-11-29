@@ -71,7 +71,7 @@ Paths are relative to the workspace; repositories are siblings of `shophub-specs
 - [x] T011 [P] shop-operator `internal/resources/{resources,routing}.go`, `cmd/main.go`: port `metrics` 8082, `METRICS_PORT`, the optional tracing variables, the NetworkPolicy rule for Prometheus, operator metrics on 8080; unit tests (FR-006)
 - [x] T012 [US2] helm-charts `charts/shop-operator` 0.6.0: template ConfigMap `shop-dashboard-template` with resources, readiness and payment reading, mounted with a checksum annotation; flags; Role for ConfigMaps and AlertmanagerConfigs in `shops`; PodMonitors for operator and shops; NetworkPolicy for port 8080; all of it only where the CRDs exist, tested with and without (FR-002, FR-012, FR-018, FR-022)
 - [x] T013 [US1] Rules `ShopNotReady` (all three sources) and `PaymentsNotRead` in `charts/shophub/charts/monitoring/templates/rules.yaml` with tests for create, change, delete, operator down, payments off, a changed reason; `charts/shophub` 0.3.1 (FR-004, FR-015, SC-002, SC-003)
-- [ ] T014 Release operator 0.5.0 and the charts; kube-state PR; bring up (ask each time)
+- [x] T014 Release operator 0.5.0 and the charts; kube-state PR; bring up (ask each time)
 - [ ] T015 [US1] Live check: quickstart Phase 2 with two throwaway shops; record times; delete them through ShopHub (SC-002, SC-003, SC-005, SC-007)
 
   Progress (2026-11-29), code and CI only, nothing merged:
@@ -88,6 +88,25 @@ Paths are relative to the workspace; repositories are siblings of `shophub-specs
   - **Not brought up yet (T014 open):** the cluster still runs chart 0.5.2 / operator 0.4.2 and `shophub` 0.3.0. The maintainer reboots with only VS Code and Docker; then
     check memory (at least 2.5 GB free, else stop), bring up, then T015 (approved as written: two throwaway shops, real Discord channels and alerts, database stop, operator at 0
     for about 12 min, wallet change, both deleted through ShopHub; tell the maintainer before it starts). Save the operator's log before the bring-up.
+
+  - **T014/T015 live (2026-11-29, UTC),** after the reboot. Bring-up 22:13:35 to 22:15:07 (started with 3.17 GB free, lowest 2.82): operator 0.5.0 (chart 0.6.0), `shophub` 0.3.1,
+    `monitoring` upgraded, 5 unchanged. Two throwaway shops: A `sw3tgebtv3` (PostgreSQL, name with quotes, ć and `<b>`), B `s3knrgird5` (Redis).
+    - **SC-005:** each has its own dashboard, loaded by Grafana within 1 s of Ready, every panel with data within 20 s; titles exact; series with a pod or shop name belong to their own
+      shop. 0 messages during creation. The signed-in dashboards were not opened by Claude.
+    - **SC-003:** B's database stopped at 22:29:41 (hand changes, undone at 22:41:05): ShopNotReady firing after 653 s, its 2 messages (platform and B, not A) accepted by Discord
+      after **683 s** (limit 900); resolved 59 s after undoing. First attempt not counted: the script took PaymentsNotRead's messages for ShopNotReady's and undid the stop
+      before its message was sent. The operator also noticed the stopped database (condition false within 53 s), so the need for the rule's database source was not shown.
+    - **SC-002, K-5:** operator at 0 from 22:42:22 to 22:54:26 (724 s): OperatorDown active after 155 s; PaymentsNotRead active for both shops 390 s after the last read, messages by
+      22:47:58, at most 442 s after it (limit 600), each to its own channel and the platform's. Exactly 5 messages, 0 failed, all alerts over 71 s after scaling back.
+    - **SC-007, D-3:** all 3 creations and 3 deletions exactly once with both names; w2 created 22:55:54 before w1 deleted 22:56:27 (the order 004 D-2 could not show); a restarted operator
+      logged none again.
+    - FR-006: operator metrics refused from `shops`, read by Prometheus (control). Deletion through ShopHub: nothing left after 9.6 and 2.3 s, Grafana dropped the dashboards after 9.8
+      and 2.5 s, routes gone, 0 messages, 0 operator errors. K-15 seen live: the wallet change's own reply says `preparing`.
+    - Sweep over 36 values, incl. the monitoring's logs, resources, APIs and Helm release and the saved logs: 0 secrets. The one match is the chart's own default Alertmanager
+      configuration (no URL, no credential). Not swept: the test owner's password, the Discord messages.
+    - Memory: monitoring about 850 MiB (Phase 1: 725), 0 restarts. Windows 1.46 GB free at the end.
+    - The operator's log was saved before each stop; lines between a save and the pod's end (the restart test) are missing. The test owner `t015-live@example.test` stays (no delete endpoint).
+    - T015 stays open until the maintainer confirms the messages in Discord.
 
 **Checkpoint**: US1 complete. Commit.
 
