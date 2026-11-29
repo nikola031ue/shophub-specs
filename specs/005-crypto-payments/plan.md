@@ -141,6 +141,8 @@ From the T029 self-review (details and reasons in tasks.md T029):
   unmatched transfers; G-5 a test of DEV-1's limit.
 - K-3 status rewritten on every pass while `CursorAheadOfChain` lasts; K-5 `PaymentsWatching` keeps its
   last value while the operator is down; K-12 no retry for a failed transaction on the order page.
+- K-16 a lost reconciler wake-up delays a change by up to 30 s with two ShopHub copies; K-17 Wallets
+  without the `shophub.io/shop` label are never read; outdated comment on `PaymentsReasonCursorAheadOfChain`.
 - Known limitations: K-1 the chain id is checked only on a new connection; K-7 the operator log from
   2026-11-28 23:49 to 2026-11-29 00:23 UTC is in no secret sweep.
 
