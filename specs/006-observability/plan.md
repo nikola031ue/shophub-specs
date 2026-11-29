@@ -9,7 +9,8 @@
 The maintainer is told when the operator, payment reading, a shop or the cluster is in trouble, and sees metrics, logs and traces of
 the platform and of every shop. Approach:
 
-- **Upstream charts in kube-state** (R3, R9): kube-prometheus-stack first, then Loki and Alloy, then Tempo, one copy each, within 2.42 GB of limits.
+- **Upstream charts in kube-state** (R3, R9): only the CRDs before the platform, the stack itself after it (FR-022): kube-prometheus-stack, then Loki and Alloy, then Tempo, one copy
+  each, within 2.42 GB of limits.
 - **State from outside the operator** (R5): kube-state-metrics reads Shop and Wallet status, so no alert depends on the operator (K-5).
 - **Alerts** (R1): Alertmanager posts to Discord itself. The operator adds one AlertmanagerConfig per shop, `shophub-discord` one for the platform.
 - **Dashboards** (R11): platform and payments in the shophub chart; one per shop, created by the operator from the chart's template.
@@ -19,7 +20,7 @@ the platform and of every shop. Approach:
 
 **Language/Version**: Go 1.26 (shop-operator), .NET 10 (shop, shophub), YAML/Helm
 
-**Primary Dependencies**: kube-prometheus-stack 94.2.2, Loki chart 21.6.4 (3.7.11), Alloy chart 1.16.0 (1.22.0), Tempo chart 3.2.1 (3.1.1);
+**Primary Dependencies**: prometheus-operator-crds 33.0.2 and kube-prometheus-stack 94.2.2 (both v0.95.2), Loki chart 21.6.4 (3.7.11), Alloy chart 1.16.0 (1.22.0), Tempo chart 3.2.1 (3.1.1);
 prometheus-net.AspNetCore 8.2.1; OpenTelemetry .NET 1.21.0, Npgsql.OpenTelemetry 10.0.4, StackExchange.Redis instrumentation 1.21.0-beta.1
 
 **Storage**: local volumes for Prometheus (3 GB, 2 GB size limit), Loki (3 GB), Tempo (2 GB); 3 days
@@ -28,7 +29,7 @@ prometheus-net.AspNetCore 8.2.1; OpenTelemetry .NET 1.21.0, Npgsql.OpenTelemetry
 
 **Target Platform**: Docker Desktop Kubernetes (about 8 GB)
 
-**Project Type**: existing services plus four upstream releases
+**Project Type**: existing services plus five upstream releases
 
 **Performance Goals**: alerts within 5, 10 and 15 minutes (SC-001 to SC-003); a new shop's dashboard within 5 minutes
 
@@ -42,7 +43,7 @@ prometheus-net.AspNetCore 8.2.1; OpenTelemetry .NET 1.21.0, Npgsql.OpenTelemetry
 
 | Principle | Status | How |
 |-----------|--------|-----|
-| I. Immutable IaC layout | Pass | 4 new release folders with `helm.yaml` + `values.yaml`; no new chart. ShopHub's monitoring objects go in the subchart `charts/shophub/charts/monitoring/`, because its `templates/` list is fixed |
+| I. Immutable IaC layout | Pass | 5 new release folders with `helm.yaml` + `values.yaml`; no new chart. ShopHub's monitoring objects go in the subchart `charts/shophub/charts/monitoring/`, because its `templates/` list is fixed |
 | II. Repo per service, trunk-based | Pass | PRs with CI in every repository; images and charts by SemVer |
 | III. Tested before merge | Pass | rule tests, envtest, Testcontainers; see Testing |
 | IV. Sepolia | N/A | chain code unchanged |
@@ -71,7 +72,7 @@ specs/006-observability/
 ### Source Code (affected repositories)
 
 ```text
-kube-state/clusters/local/{monitoring,loki,alloy,tempo}/{helm,values}.yaml   # new
+kube-state/clusters/local/{prometheus-crds,monitoring,loki,alloy,tempo}/{helm,values}.yaml   # new
 kube-state/clusters/local/{traefik,shop-operator,shophub,shophub-discord}/   # values, versions
 kube-state/clusters/local/cluster.yaml, .github/upstream-charts.yaml, README.md
 
@@ -94,9 +95,9 @@ shophub/src/ShopHub.Api/Observability/              # the same
 |-------|---------|-----------------|----------|---|
 | **1 MVP** | **M0** PC memory, **M1** Grafana Secret, **M2** certificate with `grafana.localhost` (manual); `monitoring` release; platform dashboard; operator-down and cluster alerts to the platform channel; rule tests; live check | stop the operator: a Discord message arrives; the platform dashboard | charts `shophub` 0.3.0, `shophub-discord` 0.3.0 | 7 |
 | **2 Per shop** | per-shop dashboard and AlertmanagerConfig from the operator; shop-not-ready and payments-behind alerts; D-3; network rules and metrics port; live check | create a shop: its dashboard appears; break it: both channels | operator 0.5.0, chart 0.6.0, `shophub` chart 0.3.1 | 8 |
-| **3 App metrics** | orders by state and database size, HTTP metrics of shop and ShopHub, operator metrics; payments dashboard; live check | 2 waiting, 3 paid, 1 expired are shown as such | shop 0.4.0, ShopHub 0.4.0, `shophub` chart 0.4.0 | 5 |
-| **4 Logs + Traefik** | Loki, Alloy; access log and SafeNaming; traffic panels; live check with a known set of requests | 404s per endpoint, visitors, GB; a replaced copy's log | `shophub` chart 0.5.0, shop-operator chart 0.6.1 | 4 |
-| **5 Traces** | Tempo; OpenTelemetry in both back ends; trace id in logs; live check | an order's trace with its database calls | shop 0.5.0, ShopHub 0.5.0, chart 0.6.2 | 4 |
+| **3 App metrics** | orders by state and database size, HTTP metrics of shop and ShopHub, operator metrics; payments dashboard; live check | 2 waiting, 3 paid, 1 expired are shown as such | shop 0.4.0, ShopHub 0.4.0, charts `shophub` 0.4.0, `shop-operator` 0.6.1 | 5 |
+| **4 Logs + Traefik** | Loki, Alloy; access log and SafeNaming; traffic panels; live check with a known set of requests | 404s per endpoint, visitors, GB; a replaced copy's log | charts `shophub` 0.5.0, `shop-operator` 0.6.2 | 4 |
+| **5 Traces** | Tempo; OpenTelemetry in both back ends; trace id in logs; live check | an order's trace with its database calls | shop 0.5.0, ShopHub 0.5.0, charts `shophub` 0.6.0, `shop-operator` 0.6.3 | 4 |
 | **6 Close** | 24-hour check (SC-004, SC-011), monitoring stopped (SC-012), secret sweep, READMEs, self-review | – | – | 2 |
 
 About 30 tasks. Each phase works without the later ones. Rollout order: research R4.
@@ -109,11 +110,11 @@ None yet.
 
 | Item | Why Needed | Simpler Alternative Rejected Because |
 |------|------------|-------------------------------------|
-| **Manual M1: Grafana admin Secret** | The password must not be in git (Principle VI); once per cluster, checked by `requiredSecrets` | A generated password would change with each render |
+| **Manual M1: Grafana admin Secret** | The password must not be in git (Principle VI); once per cluster. Not in `requiredSecrets`: without it only the last part, the monitoring, fails (FR-022) | A generated password would change with each render |
 | **Manual M2: certificate renewed with `grafana.localhost`** | The dashboards get their own HTTPS address | `grafana.shops.localhost` needs none but shares its parent domain with the shops; `port-forward` stays the fallback |
 | **Manual M0: `.wslconfig`** | The VM and the 2.4 GB stack must fit this PC (R15) | – |
 | Loki, Alloy and Tempo (a log and trace back end, which the technology list leaves open) | Requirement 4.1 | – |
 | prometheus-operator, kube-state-metrics and Prometheus have cluster-wide read rights, including Secrets for prometheus-operator | They resolve webhook Secrets and read all kinds | Rights per namespace would need upstream chart changes; the restriction of Principle V binds ShopHub and the shop-operator, whose rights stay narrow |
 | Beta package for Redis traces (1.21.0-beta.1, pinned) | No stable version exists; `light` shops must be traced with their database calls | Hand-written spans around every Redis call |
-| Live checks by hand: operator scaled to 0, a shop's image broken, monitoring stopped | FR-014, FR-015 and SC-012 need outages | No other way on a real cluster; on throwaway shops only, recorded, undone at once |
+| Live checks by hand: operator scaled to 0, a shop's database stopped, monitoring stopped | FR-014, FR-015 and SC-012 need outages | No other way on a real cluster; on throwaway shops only, recorded, undone at once |
 | shophub subchart `monitoring` | Requirement 3.3, and `templates/` has a fixed file list | Extra files in `templates/` break the layout check |

@@ -4,13 +4,15 @@
 
 | Release | Chart | Phase | Memory limits (MiB) |
 |---|---|---|---|
+| `prometheus-crds` | prometheus-operator-crds 33.0.2 | 1 | none (CRDs only) |
 | `monitoring` | kube-prometheus-stack 94.2.2 | 1 | Prometheus 512, Grafana 448, dashboard sidecar 112, kube-state-metrics 96, prometheus-operator 64, Alertmanager 64, reloaders 2 × 32, node-exporter 48 |
 | `loki`, `alloy` | 21.6.4, 1.16.0 | 4 | 288, 160 |
 | `tempo` | 3.2.1 | 5 | 448 |
 
-Sum 2,304 MiB. `releaseOrder`: cnpg, redis-operator, **monitoring**, **loki**, **alloy**, **tempo**, traefik, shop-operator, shophub, shophub-discord. Off: etcd, scheduler,
-controller-manager, proxy and Windows targets, the stack's default rules and dashboards, the datasource sidecar, usage reporting. CI checks that every container has a
-memory limit and that the sum stays under 2,384 MiB.
+Sum 2,304 MiB. `releaseOrder`: cnpg, redis-operator, **prometheus-crds**, traefik, shop-operator, shophub, shophub-discord, **monitoring**, **loki**, **alloy**, **tempo**. The stack comes after the platform, so
+its failure can't block it (FR-022). Every monitoring object in our charts is rendered only where its CRD exists. Off: the stack's own CRDs, admission webhooks, etcd, scheduler,
+controller-manager, proxy and Windows targets, default rules and dashboards, the datasource sidecar, usage reporting. CI checks that every container has a memory limit and that the sum stays
+under 2,384 MiB, including the containers that prometheus-operator makes at run time from the `Prometheus` and `Alertmanager` objects and its reloader arguments.
 
 ## Metrics (names other parts depend on)
 
@@ -48,8 +50,9 @@ JSON, entry point `websecure`: time, `RequestHost`, method, path without query, 
 
 Grafana: `https://grafana.localhost` (Ingress in `monitoring`, default certificate), sign-in with Secret `monitoring-grafana`. No anonymous access, no sign-up, its own `/metrics` off. No other
 monitoring Service has a route. Fallback: `kubectl -n monitoring port-forward svc/kps-grafana 3000:80`. NetworkPolicy `monitoring`: ingress only from within the namespace, Grafana's
-port also from Traefik's pods, and TCP 4318 (Tempo) from `shops` and `shophub`.
+port also from Traefik's pods, and TCP 4318 (Tempo) from `shops` and `shophub`. It is an extra manifest in the `monitoring` release's values.
 
 ## Retention and intake
 
-3 days everywhere (`retention: 3d`, `retention_period: 72h`, `retention: 72h`). Prometheus `retentionSize: 2GB`. Loki `ingestion_rate_mb: 1`, burst 2. Tempo 1 MB/s, burst 2 MB.
+3 days everywhere (`retention: 3d`, `retention_period: 72h`, `retention: 72h`). Prometheus `retentionSize: 2GB`. Loki `ingestion_rate_mb: 1`, burst 2. Tempo `overrides.defaults.ingestion`: `rate_limit_bytes: 1000000`, `burst_size_bytes: 2000000`
+(to be proven by a rejected flood in T025).

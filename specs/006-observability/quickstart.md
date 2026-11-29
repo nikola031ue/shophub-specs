@@ -13,10 +13,11 @@ Live checks use throwaway shops; hand changes are recorded and undone at once. C
 
 ## Phase 1
 
-1. `./bring-up.sh` on the running cluster, and in CI on an empty one. Expected: all releases installed, a second run all unchanged; without M1's Secret exit 7.
+1. `./bring-up.sh` on the running cluster, and in CI on an empty one. Expected: all releases installed, a second run all unchanged; without M1's Secret the platform installs and only
+   `monitoring` fails.
 2. Sign in at `https://grafana.localhost`. Expected: the platform dashboard with CPU, memory, file system and network of the cluster, operator and ShopHub up.
 3. Scale the operator to 0 (hand change). Expected: a message on `platform-alerts` within 5 min; back to 1: "resolved" within 5 min (SC-001).
-4. Make a cluster alert fire with a temporary rule threshold in a PR branch render, not on the cluster; `promtool` covers the rest.
+4. Cluster alerts: the `promtool` results in helm-charts CI; live, the host's file systems are measured (R7).
 5. `https://grafana.localhost`: sign-in page. Without sign-in, `/api/search` answers 401 and `/metrics` 404. `kubectl get ingress -A`: no other monitoring route (SC-009).
 6. From another pod outside `monitoring`, Prometheus, Alertmanager and kube-state-metrics refuse the connection (FR-006).
 

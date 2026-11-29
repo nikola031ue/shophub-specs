@@ -18,12 +18,12 @@ Paths are relative to the workspace; repositories are siblings of `shophub-specs
 **Independent test**: quickstart Phase 1.
 
 - [ ] T001 **Maintainer (M0, M1, M2)**: PC memory, Grafana Secret, certificate (quickstart.md "Manual steps"); Claude checks read-only: `MemTotal`, free memory and commit, the Secret's keys (names and lengths), the certificate's names
-- [ ] T002 kube-state release `monitoring`: `clusters/local/monitoring/{helm,values}.yaml` (kube-prometheus-stack 94.2.2 as in contracts/monitoring.md: limits, retention, custom resource state, matcher strategy `None`, sidecar ConfigMaps only, stack defaults off, Ingress `grafana.localhost`, Grafana `/metrics` off, Secret `monitoring-grafana`), `cluster.yaml` (`releaseOrder` before `traefik`, `requiredSecrets`, certificate help), `.github/upstream-charts.yaml`, README; e2e with a throwaway Secret
-- [ ] T003 [P] kube-state check `memory` in `.github/scripts/check-memory.sh` (with bats tests): every container of the monitoring releases renders with a memory limit and their sum is at most 2,384 MiB (SC-011); ask before making it a required check
-- [ ] T004 [P] [US2] helm-charts subchart `charts/shophub/charts/monitoring/` (0.1.0): platform dashboard ConfigMap, off by value when the CRDs are missing; `charts/shophub` 0.3.0; `layout` and `install` CI with the CRDs (FR-011, Requirement 3.3)
-- [ ] T005 [P] [US1] Rules in `charts/shophub/charts/monitoring/templates/rules.yaml`: `OperatorDown`, `ShopHubDown`, `NodeNotReady`, `NodeMemoryLow`, `NodeCPUHigh`, `NodeDiskLow`, `TargetDown`; `promtool test rules` job in `helm-charts/.github/` (fires, doesn't fire, clears, absent metric) (FR-014, FR-016)
-- [ ] T006 [P] [US1] helm-charts `charts/shophub-discord` 0.3.0: `templates/alertmanagerconfig.yaml` for `platform-alerts-discord-webhook` (contracts/monitoring.md "Routes") (FR-017)
-- [ ] T007 [US1] Roll out and check live: merge and bring up `monitoring` with its NetworkPolicy, then `shophub-discord` 0.3.0 and `shophub` 0.3.0; quickstart Phase 1 with the real Discord endpoint; record times and memory
+- [ ] T002 kube-state releases `prometheus-crds` (before `traefik`) and `monitoring` (last) in `clusters/local/{prometheus-crds,monitoring}/{helm,values}.yaml`: as in contracts/monitoring.md, incl. the NetworkPolicy as an extra manifest, the host's file systems for node-exporter, Ingress `grafana.localhost`, Grafana `/metrics` off, Secret `monitoring-grafana`, no CRDs from the stack; `cluster.yaml` (`releaseOrder`, certificate help), `.github/upstream-charts.yaml`, README; e2e with a throwaway Secret and, without it, the platform still installed (FR-001, FR-004, FR-013, FR-019, FR-020, FR-021, FR-022, SC-009)
+- [ ] T003 [P] kube-state check `memory` in `.github/scripts/check-memory.sh` (with bats tests): every container of the monitoring releases has a memory limit, also the ones prometheus-operator makes from the `Prometheus` and `Alertmanager` objects and its reloader arguments, and the sum is at most 2,384 MiB (SC-011); ask before making it a required check
+- [ ] T004 [P] [US2] helm-charts subchart `charts/shophub/charts/monitoring/` (0.1.0): platform dashboard ConfigMap with CPU, memory, file system and network of the cluster, operator up or down, ShopHub, shops ready and not ready, current alerts; `charts/shophub` 0.3.0; objects only where their CRD exists, `install` CI with and without the CRDs (FR-011, FR-013, FR-019, FR-022)
+- [ ] T005 [US1] Rules in `charts/shophub/charts/monitoring/templates/rules.yaml`: `OperatorDown`, `ShopHubDown`, `NodeNotReady`, `NodeMemoryLow`, `NodeCPUHigh`, `NodeDiskLow`, `TargetDown`; `promtool test rules` job in `helm-charts/.github/` (fires, doesn't fire, clears, absent metric) (FR-014, FR-016)
+- [ ] T006 [P] [US1] helm-charts `charts/shophub-discord` 0.3.0: `templates/alertmanagerconfig.yaml` for `platform-alerts-discord-webhook` (contracts/monitoring.md "Routes") ; only where the CRD exists (FR-017, FR-020, FR-022)
+- [ ] T007 [US1] Roll out and check live: merge and bring up `prometheus-crds`, `shophub` 0.3.0, `shophub-discord` 0.3.0 and `monitoring`; the host's file systems are measured; quickstart Phase 1 with the real Discord endpoint; record times and memory (FR-006, FR-019, SC-001, SC-009, SC-011)
 
 **Checkpoint**: MVP demoable. Commit (spec repo).
 
@@ -34,13 +34,13 @@ Paths are relative to the workspace; repositories are siblings of `shophub-specs
 **Independent test**: quickstart Phase 2.
 
 - [ ] T008 [P] [US2] shop-operator `internal/resources/monitoring.go`: builders for the dashboard ConfigMap and the AlertmanagerConfig (data-model.md `Per-shop objects.Dashboard`, `Per-shop objects.AlertmanagerConfig`); unit tests incl. names that need JSON escaping
-- [ ] T009 [US2] shop-operator `internal/controller/shop_controller.go`: apply both after the Deployment, kind detection, ConfigMap cache by label, flags (contracts/operator.md); never part of readiness; envtest: created, restored after a hand change, updated with a new template, gone with the Shop, CRD missing, webhook name not known yet
+- [ ] T009 [US2] shop-operator `internal/controller/shop_controller.go`: apply both after the Deployment, kind detection, ConfigMap cache by label, flags (contracts/operator.md); never part of readiness; envtest: created, restored after a hand change, updated with a new template, gone with the Shop, CRD missing, webhook name not known yet (FR-002, FR-012, FR-018, FR-022, SC-005)
 - [ ] T010 [P] [US3] shop-operator `internal/controller/wallet_controller.go`: D-3 log lines (data-model.md `Wallet event (D-3)`); envtest: once each, after a restart, without the label (FR-010)
 - [ ] T011 [P] shop-operator `internal/resources/{resources,routing}.go`, `cmd/main.go`: port `metrics` 8082, `METRICS_PORT`, the optional tracing variables, the NetworkPolicy rule for Prometheus, operator metrics on 8080; unit tests (FR-006)
-- [ ] T012 [US2] helm-charts `charts/shop-operator` 0.6.0: template ConfigMap `shop-dashboard-template` with resources, readiness and payment reading, mounted with a checksum annotation; flags; Role for ConfigMaps and AlertmanagerConfigs in `shops`; PodMonitors for operator and shops; NetworkPolicy for port 8080
-- [ ] T013 [US1] Rules `ShopNotReady` (all three sources) and `PaymentsNotRead` in `charts/shophub/charts/monitoring/templates/rules.yaml` with tests for create, change, delete, operator down, payments off, a changed reason; `charts/shophub` 0.3.1 (FR-004, FR-015)
+- [ ] T012 [US2] helm-charts `charts/shop-operator` 0.6.0: template ConfigMap `shop-dashboard-template` with resources, readiness and payment reading, mounted with a checksum annotation; flags; Role for ConfigMaps and AlertmanagerConfigs in `shops`; PodMonitors for operator and shops; NetworkPolicy for port 8080; all of it only where the CRDs exist, tested with and without (FR-002, FR-012, FR-018, FR-022)
+- [ ] T013 [US1] Rules `ShopNotReady` (all three sources) and `PaymentsNotRead` in `charts/shophub/charts/monitoring/templates/rules.yaml` with tests for create, change, delete, operator down, payments off, a changed reason; `charts/shophub` 0.3.1 (FR-004, FR-015, SC-002, SC-003)
 - [ ] T014 Release operator 0.5.0 and the charts; kube-state PR; bring up (ask each time)
-- [ ] T015 [US1] Live check: quickstart Phase 2 with two throwaway shops; record times; delete them through ShopHub
+- [ ] T015 [US1] Live check: quickstart Phase 2 with two throwaway shops; record times; delete them through ShopHub (SC-002, SC-003, SC-005, SC-007)
 
 **Checkpoint**: US1 complete. Commit.
 
@@ -51,8 +51,8 @@ Paths are relative to the workspace; repositories are siblings of `shophub-specs
 **Independent test**: quickstart Phase 3.
 
 - [ ] T016 [P] [US2] shop `src/Shop.Api/Observability/Metrics.cs` and both stores: listener on `METRICS_PORT`, `shop_orders`, `shop_database_bytes`, HTTP histogram by route template; tests on PostgreSQL and Redis: exact counts over 3 store instances, port isolation, a failing database gives no value (FR-003, FR-006)
-- [ ] T017 [P] [US2] shophub `src/ShopHub.Api/Observability/Metrics.cs`: the same listener with HTTP metrics; tests for port isolation; `charts/shophub` 0.4.0: Service port, ServiceMonitor, NetworkPolicy
-- [ ] T018 [US2] Payments dashboard in `charts/shophub/charts/monitoring/` and the orders and database panels of the per-shop template in `charts/shop-operator` (FR-011, FR-012)
+- [ ] T017 [P] [US2] shophub `src/ShopHub.Api/Observability/Metrics.cs`: the same listener with HTTP metrics; tests for port isolation; `charts/shophub` 0.4.0: Service port, the existing NetworkPolicy in `templates/ingress.yaml` extended, ServiceMonitor in the subchart (FR-001, FR-006)
+- [ ] T018 [US2] Payments dashboard in `charts/shophub/charts/monitoring/` and the orders and database panels of the per-shop template in `charts/shop-operator` 0.6.1 (FR-011, FR-012)
 - [ ] T019 Release shop 0.4.0, ShopHub 0.4.0 and the charts; kube-state PRs; bring up (ask each time)
 - [ ] T020 [US2] Live check: quickstart Phase 3 (the maintainer pays 3 orders with MetaMask)
 
@@ -64,10 +64,10 @@ Paths are relative to the workspace; repositories are siblings of `shophub-specs
 
 **Independent test**: quickstart Phase 4.
 
-- [ ] T021 [P] [US3] kube-state releases `loki` and `alloy` (`clusters/local/{loki,alloy}/`): retention, intake limits, labels, JSON access log parsing, NetworkPolicies, datasource (FR-007, FR-021)
+- [ ] T021 [P] [US3] kube-state releases `loki` and `alloy` (`clusters/local/{loki,alloy}/`): retention, intake limits, labels (the shop also for database pods, by name, tested for CNPG and Redis), JSON access log parsing, NetworkPolicies, datasource (FR-007, FR-021)
 - [ ] T022 [P] [US3] kube-state `clusters/local/traefik/values.yaml`: JSON access log as in contracts/monitoring.md "Access log", `providers.kubernetesCRD.safeNaming: true`, Traefik metrics for Prometheus only (FR-001, FR-008, FR-009)
-- [ ] T023 [US2] Traffic panels: total, 2xx/3xx, 4xx/5xx, 404s per path, unique visitors, GB, all over 24 h, every query with `__error__=""`; per-shop template in `charts/shop-operator` 0.6.1 and platform dashboard in `charts/shophub` 0.5.0 (FR-005)
-- [ ] T024 [US3] Roll out (ask each time) and check live: quickstart Phase 4; compare a known set of requests exactly (SC-006, SC-008)
+- [ ] T023 [US2] Traffic panels: total, 2xx/3xx, 4xx/5xx, 404s per path, unique visitors, GB, all over 24 h, every query with `__error__=""` and the number of dropped lines shown next to them; per-shop template in `charts/shop-operator` 0.6.2 and platform dashboard in `charts/shophub` 0.5.0 (FR-005)
+- [ ] T024 [US3] Roll out (ask each time) and check live: quickstart Phase 4; compare a known set of requests exactly, 0 dropped lines (SC-006, SC-008)
 
 **Checkpoint**: US2 and US3 complete. Commit.
 
@@ -77,10 +77,10 @@ Paths are relative to the workspace; repositories are siblings of `shophub-specs
 
 **Independent test**: quickstart Phase 5.
 
-- [ ] T025 [P] [US4] kube-state release `tempo` (`clusters/local/tempo/`): retention, intake limit, NetworkPolicy for 4318, datasource with links from logs (FR-021, FR-024)
+- [ ] T025 [P] [US4] kube-state release `tempo` (`clusters/local/tempo/`): retention, the intake limit in contracts/monitoring.md proven by a rejected flood, NetworkPolicy for 4318, datasource with links from logs (FR-021, FR-024)
 - [ ] T026 [P] [US4] shop `src/Shop.Api/Observability/Tracing.cs`: OpenTelemetry as in research R10 (pinned beta for Redis), trace id in logs; tests with an in-memory exporter: database spans on both stores, health and metrics not traced, no query string, cookie, header, body or database value, an unreachable collector doesn't slow a request (FR-023, FR-025)
 - [ ] T027 [P] [US4] shophub `src/ShopHub.Api/Observability/Tracing.cs`: the same, and a call to a shop continues the trace; tests
-- [ ] T028 [US4] Release shop 0.5.0 and ShopHub 0.5.0; the tracing address in `charts/shop-operator` 0.6.2 and `charts/shophub` 0.6.0; kube-state PRs; bring up (ask each time); quickstart Phase 5 (SC-013)
+- [ ] T028 [US4] Release shop 0.5.0 and ShopHub 0.5.0; the tracing address in `charts/shop-operator` 0.6.3 and `charts/shophub` 0.6.0; kube-state PRs; bring up (ask each time); quickstart Phase 5 (SC-013)
 
 **Checkpoint**: US4 complete. Commit.
 
@@ -91,7 +91,7 @@ Paths are relative to the workspace; repositories are siblings of `shophub-specs
 
 ## Dependencies
 
-- T001 before T007 (T002's CI needs none of it). T002 to T006 in parallel where marked; T005 after T004's subchart exists.
+- T001 before T007 (T002's CI needs none of it). T002 to T006 in parallel where marked; T005 after T004.
 - T007 (CRDs on the cluster) before T014. T008 before T009; T009 to T013 before T014; T014 before T015.
 - Phase 3 needs T011 live (network rule). Phase 4 needs T012 (template in the chart). Phase 5 needs T011 (variables) and Phase 4 for the links from logs.
 - T029 needs every phase; T030 last.

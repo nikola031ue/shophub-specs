@@ -72,12 +72,12 @@ Real charts and images, one copy each. Load: 20 requests per second, each a 6-sp
 
 | Step | What | Why here |
 |---|---|---|
-| 1 | `monitoring` release (kube-prometheus-stack), before `traefik` in `releaseOrder` | brings the CRDs every later chart uses |
+| 1 | `prometheus-crds` before `traefik`; `monitoring` **last** in `releaseOrder` | every chart finds the CRDs; a broken stack can't block the platform, because `bring-up.sh` stops at the first failed release (FR-022). CRD upgrades go through Helm |
 | 2 | `shophub-discord` 0.3.0 (platform AlertmanagerConfig), `shophub` 0.3.0 (dashboard, rules) | Phase 1 |
 | 3 | operator 0.5.0, chart 0.6.0 | Phase 2; one operator release for the whole spec: dashboard, AlertmanagerConfig, D-3, metrics port and tracing settings (off until set) |
-| 4 | shop 0.4.0, ShopHub 0.4.0 (metrics), `shophub` chart 0.4.0 | Phase 3; the network rule for the metrics port exists since step 3 |
-| 5 | `loki`, `alloy`, Traefik values, `shophub` chart 0.5.0 (panels), shop-operator chart 0.6.1 (template only) | Phase 4; no app release |
-| 6 | `tempo`, shop 0.5.0, ShopHub 0.5.0, chart 0.6.2 (tracing address) | Phase 5; last |
+| 4 | shop 0.4.0, ShopHub 0.4.0 (metrics), charts `shophub` 0.4.0, `shop-operator` 0.6.1 | Phase 3; the network rule for the metrics port exists since step 3 |
+| 5 | `loki`, `alloy`, Traefik values, charts `shophub` 0.5.0 (panels), `shop-operator` 0.6.2 (template only) | Phase 4; no app release |
+| 6 | `tempo`, shop 0.5.0, ShopHub 0.5.0, charts `shophub` 0.6.0, `shop-operator` 0.6.3 (tracing address) | Phase 5; last |
 
 - Operator 0.5.0 without the monitoring CRDs must still work (it skips them, as with missing database kinds), so every step can be rolled
   back alone. ShopHub and the operator have no new dependency on each other. The 005 rule (`pairing`) stays satisfied.
@@ -98,7 +98,7 @@ Real charts and images, one copy each. Load: 20 requests per second, each a 6-sp
 - **Decision**: from the entry point's access log in Loki, not from Prometheus. `increase()` extrapolates, so it isn't exact; log counts are. Total, 2xx/3xx, 4xx/5xx,
   404s per path, bytes, and visitors as distinct (address, browser) per day. `max_query_series` 5,000. **Measured**: all four queries ran; the count of visitors was right (1,400).
 - **Found**: one unparsable line makes the whole LogQL query fail (run 2, a line cut in the middle). Every query on access logs therefore ends with
-  `| __error__=""`, and Phase 4 checks the counts against a known set of requests, because that filter would hide a lost line.
+  `| __error__=""`, and because that filter would hide a lost line, the dashboard shows the number of dropped lines next to the counts; it must be 0 in Phase 4's check.
 - Only the HTTPS entry point is counted, so a redirect from HTTP isn't counted twice.
 - **Limit**: ShopHub's own calls to shops don't pass the entry point and aren't counted.
 
@@ -106,6 +106,7 @@ Real charts and images, one copy each. Load: 20 requests per second, each a 6-sp
 
 - cAdvisor on the real node reports CPU, memory and network per pod (48, 48 and 16 series), and file system reads and writes (33), but **no file system usage
   per pod** (0 series), and the kubelet reports no volume statistics for `rancher.io/local-path`.
+- node-exporter ran without the host's file systems in the measurement; they are needed for `NodeDiskLow`. The real node's mount propagation is `shared`, so the mount is switched on and checked in T007.
 - **Decision**: per shop, reads and writes from cAdvisor plus `shop_database_bytes` reported by the shop (Phase 3). For the cluster, node-exporter's file systems.
 
 ## R8. App metrics (FR-003)
@@ -116,7 +117,7 @@ Real charts and images, one copy each. Load: 20 requests per second, each a 6-sp
 
 ## R9. Logs (FR-007)
 
-- **Decision**: Alloy as a DaemonSet (Promtail has reached end of life) and Loki as one monolithic copy on disk. Labels: namespace, app, shop (pod label), container. Traefik's
+- **Decision**: Alloy as a DaemonSet (Promtail has reached end of life) and Loki as one monolithic copy on disk. Labels: namespace, app, shop, container. The shop is the pod's label or, in `shops`, the pod name's id: database pods don't carry the label (checked on CNPG). Traefik's
   access log is JSON on stdout.
 - **Charts**: the community charts for Loki and Tempo; Grafana's Tempo chart is marked deprecated (checked).
 

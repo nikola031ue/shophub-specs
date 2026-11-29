@@ -229,7 +229,7 @@ request, the database calls and the calls to other services.
 - **FR-015**: An alert MUST fire when payment reading for a Wallet is more than 5 minutes behind or failing for
   that long, and one when a shop has not been ready for 10 minutes. The latter MUST NOT depend on the operator.
 - **FR-016**: Alerts about the cluster itself MUST exist: at least node not ready, and CPU, memory or file
-  system nearly used up (Requirement 4.1).
+  system nearly used up (Requirement 4.1). ShopHub being down and a part of the monitoring not being measured MUST alert too.
 - **FR-017**: Alerts MUST be delivered to the platform's existing alert channel, with the affected component
   or shop, and a message when resolved. Related alerts MUST be grouped, and an unresolved one repeated at
   most every 4 hours. Delivery MUST work while the operator is down.
