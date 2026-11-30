@@ -179,7 +179,8 @@ request, the database calls and the calls to other services.
   fires before it is full; shops keep running.
 - **A Wallet without a shop label**: the log entry says that the shop is unknown.
 - **The operator restarts**: existing Wallets are not logged as created again.
-- **Unique visitors on the local cluster** may all share one address, because of the local network.
+- **Unique visitors on the local cluster** share one address (172.18.0.2 behind Docker Desktop; measured in T024), so
+  visitors there differ by browser only. Known limitation, accepted by the maintainer on 2026-11-30.
 
 ## Requirements *(mandatory)*
 
