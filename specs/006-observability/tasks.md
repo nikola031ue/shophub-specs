@@ -146,6 +146,7 @@ Paths are relative to the workspace; repositories are siblings of `shophub-specs
       Its samples stay until retention; the test owner `t020-live@example.test` stays (no delete endpoint).
     - Sweep over 20 values, incl. the saved logs: 0 secrets; the one match is the chart's default Alertmanager configuration again (as in T015). **Limit:** run after the delete, so it covers neither
       the shop's own secrets (database, admin) nor its pods' logs; T029's sweep must run while a shop exists.
+      Eight of its searches also had no positive control (the control text wasn't in that data). **So it's incomplete: T024's sweep replaces it** (maintainer, 2026-11-30).
     - Memory: 1.24 GB free at 07:33 (below the gate, so the payments waited) and 3.5 GB three minutes later without any change by us; lowest reading 0.90 GB at 09:04:13 local, above the stop rule (0.7). Sampled only
       at those times. Free memory jumped by about 2 GB at 08:35:09 and 09:05:09 local; cause not known.
 - [x] T020 [US2] Live check: quickstart Phase 3 (the maintainer pays 3 orders with MetaMask)
@@ -162,6 +163,8 @@ Paths are relative to the workspace; repositories are siblings of `shophub-specs
 - [ ] T022 [P] [US3] kube-state `clusters/local/traefik/values.yaml`: JSON access log as in contracts/monitoring.md "Access log", `providers.kubernetesCRD.safeNaming: true`, Traefik metrics for Prometheus only (FR-001, FR-008, FR-009)
 - [ ] T023 [US2] Traffic panels: total, 2xx/3xx, 4xx/5xx, 404s per path, unique visitors, GB, all over 24 h, every query with `__error__=""` and the number of dropped lines shown next to them; per-shop template in `charts/shop-operator` 0.6.2 and platform dashboard in `charts/shophub` 0.5.0 (FR-005)
 - [ ] T024 [US3] Roll out (ask each time) and check live: quickstart Phase 4; compare a known set of requests exactly, 0 dropped lines (SC-006, SC-008)
+  - Before the bring-up the maintainer is told and reboots with only Docker and VS Code open; it also applies the 1-day retention (kube-state #27). Measure Loki's real peak; the last 24 hours stay complete.
+  - **Full secret sweep while the test shop still exists, before it's deleted**: T015's scope plus Loki, with a positive control for every search. It replaces T020's incomplete sweep.
 
 **Checkpoint**: US2 and US3 complete. Commit.
 
