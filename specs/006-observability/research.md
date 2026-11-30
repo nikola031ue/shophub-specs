@@ -151,7 +151,8 @@ Real charts and images, one copy each. Load: 20 requests per second, each a 6-sp
 ## R13. Retention (FR-021)
 
 - Prometheus deletes by age and by size. **Loki (on disk) and Tempo can only delete by age**, and the local-path volumes don't enforce their size.
-- **Changed** (maintainer, 2026-11-30): 1 day for all three. A block or chunk is removed only when all of it is older, so the last 24 hours stay complete (to be checked in T024).
+- **Changed** (maintainer, 2026-11-30): 1 day for all three. A block or chunk is removed only when all of it is older, so the last 24 hours stay complete (SC-014: mechanism proven in CI, 24 h window not observed live).
+- **Loki** refuses a retention under 24 h (checked in CI), so its test uses the real 24 h and back-dated lines: 26 h old deleted, 22 h old kept. Prometheus and Tempo run with a few minutes.
 - **Decision** (maintainer, 2026-11-29): FR-021 was rewritten to this: 3 days for all three; `retentionSize` 2 GB for Prometheus; Loki at most 1 MB/s
   (burst 2 MB), Tempo at most 1 MB/s (burst 2 MB), above which data is rejected; `NodeDiskLow`. 74 MB in 24 minutes at about 100 times the expected load.
 

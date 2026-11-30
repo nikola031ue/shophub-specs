@@ -169,7 +169,9 @@ Paths are relative to the workspace; repositories are siblings of `shophub-specs
 - [x] T022 [P] [US3] kube-state `clusters/local/traefik/values.yaml`: JSON access log as in contracts/monitoring.md "Access log", `providers.kubernetesCRD.safeNaming: true`, Traefik metrics for Prometheus only (FR-001, FR-008, FR-009)
 - [x] T023 [US2] Traffic panels: total, 2xx/3xx, 4xx/5xx, 404s per path, unique visitors, GB, all over 24 h, every query with `__error__=""` and the number of dropped lines shown next to them; per-shop template in `charts/shop-operator` 0.6.2 and platform dashboard in `charts/shophub` 0.5.0 (FR-005)
 - [ ] T024 [US3] Roll out (ask each time) and check live: quickstart Phase 4; compare a known set of requests exactly, 0 dropped lines (SC-006, SC-008)
-  - Before the bring-up the maintainer is told and reboots with only Docker and VS Code open; it also applies the 1-day retention (kube-state #27). Measure Loki's real peak; the last 24 hours stay complete.
+  - Before the bring-up the maintainer is told and reboots with only Docker and VS Code open; it also applies the 1-day retention (kube-state #27). Measure Loki's real peak.
+  - Retention (maintainer, 2026-11-30; SC-014): mechanism proven in CI, 24 h window not observed live. (a) CI shows old data deleted and newer kept in Loki, Prometheus and Tempo; (b) the 1-day setting is
+    confirmed live in Prometheus and Loki here, and in Tempo in T028, when it is first on the cluster.
   - The maintainer sees the panel "Log lines not counted (24 h)" rendered in Grafana before T024 is ticked.
   - A `TargetDown` message for Loki or Alloy during the bring-up is expected; only noted.
   - **Full secret sweep while the test shop still exists, before it's deleted**: T015's scope plus Loki, with a positive control for every search. It replaces T020's incomplete sweep.
@@ -185,7 +187,7 @@ Paths are relative to the workspace; repositories are siblings of `shophub-specs
 - [ ] T025 [P] [US4] kube-state release `tempo` (`clusters/local/tempo/`): retention, the intake limit in contracts/monitoring.md proven by a rejected flood, NetworkPolicy for 4318, datasource with links from logs (FR-021, FR-024)
 - [ ] T026 [P] [US4] shop `src/Shop.Api/Observability/Tracing.cs`: OpenTelemetry as in research R10 (pinned beta for Redis), trace id in logs; tests with an in-memory exporter: database spans on both stores, health and metrics not traced, no query string, cookie, header, body or database value, an unreachable collector doesn't slow a request (FR-023, FR-025)
 - [ ] T027 [P] [US4] shophub `src/ShopHub.Api/Observability/Tracing.cs`: the same, and a call to a shop continues the trace; tests
-- [ ] T028 [US4] Release shop 0.5.0 and ShopHub 0.5.0; the tracing address in `charts/shop-operator` 0.6.3 and `charts/shophub` 0.6.0; kube-state PRs; bring up (ask each time); quickstart Phase 5 (SC-013)
+- [ ] T028 [US4] Release shop 0.5.0 and ShopHub 0.5.0; the tracing address in `charts/shop-operator` 0.6.3 and `charts/shophub` 0.6.0; kube-state PRs; bring up (ask each time); quickstart Phase 5 (SC-013); Tempo's 1-day retention confirmed live (SC-014)
 
 **Checkpoint**: US4 complete. Commit.
 

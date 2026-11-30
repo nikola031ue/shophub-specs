@@ -295,6 +295,9 @@ request, the database calls and the calls to other services.
 - **SC-012**: With the monitoring stopped, an order can still be placed and paid and a shop created.
 - **SC-013**: For 20 known requests to a shop and ShopHub, 100% are found as traces within 1 minute, each with its database
   calls and the right shop or ShopHub.
+- **SC-014** (retention, FR-021; added 2026-11-30): in CI, with the deployed versions, each of the three stores deletes data
+  older than its retention and keeps newer data (with a retention of a few minutes, or, where a store refuses that, with
+  back-dated data at 1 day), and on the cluster all three are configured for 1 day. (Mechanism proven in CI, 24 h window not observed live.)
 
 ## Assumptions
 
