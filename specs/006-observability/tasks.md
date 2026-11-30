@@ -159,17 +159,19 @@ Paths are relative to the workspace; repositories are siblings of `shophub-specs
 
 **Independent test**: quickstart Phase 4.
 
-  - **T021 to T023 are in PRs, CI green, not merged (2026-11-30)**: kube-state #28 (T021, T022), helm-charts #20 (T023: `shophub` 0.5.0, `shop-operator` 0.6.2, `exported_endpoint` becomes `route`,
-    `TargetDown` for Traefik, Loki and Alloy). A last kube-state PR with the chart versions follows after the charts are published.
+  - **T021 to T023 merged (2026-11-30), not yet on the cluster**: kube-state #28 `223ffbf` (T021, T022), helm-charts #20 `331c4e6` (T023: `shophub` 0.5.0, `shop-operator` 0.6.2, `exported_endpoint` becomes `route`,
+    `TargetDown` for Traefik, Loki and Alloy). kube-state #29 `b52f4a9`: chart versions, and a check of the label `route` in CI.
     - CI counts a known set of requests through the real Traefik, Alloy and Loki, and runs every Loki query of the dashboards on a real Loki. Mutation check in CI: 32 of 32 caught, after it had found
       4 survivors: 3 were gaps in the tests, 1 a setting without effect (removed).
     - `bring-up.sh` waited for CRDs of switched-off subcharts, which Loki's chart has; it now asks Helm what it would install.
-    - The access log's paths contain order references; plain counts on the platform dashboard include Grafana's own requests.
-- [ ] T021 [P] [US3] kube-state releases `loki` and `alloy` (`clusters/local/{loki,alloy}/`): retention, intake limits, labels (the shop also for database pods, by name, tested for CNPG and Redis), JSON access log parsing, NetworkPolicies, datasource (FR-007, FR-021)
-- [ ] T022 [P] [US3] kube-state `clusters/local/traefik/values.yaml`: JSON access log as in contracts/monitoring.md "Access log", `providers.kubernetesCRD.safeNaming: true`, Traefik metrics for Prometheus only (FR-001, FR-008, FR-009)
-- [ ] T023 [US2] Traffic panels: total, 2xx/3xx, 4xx/5xx, 404s per path, unique visitors, GB, all over 24 h, every query with `__error__=""` and the number of dropped lines shown next to them; per-shop template in `charts/shop-operator` 0.6.2 and platform dashboard in `charts/shophub` 0.5.0 (FR-005)
+    - **Known limitation** (accepted by the maintainer: testnet, Grafana sign-in required): the access log's paths contain order references. Plain counts on the platform dashboard include Grafana's own requests.
+- [x] T021 [P] [US3] kube-state releases `loki` and `alloy` (`clusters/local/{loki,alloy}/`): retention, intake limits, labels (the shop also for database pods, by name, tested for CNPG and Redis), JSON access log parsing, NetworkPolicies, datasource (FR-007, FR-021)
+- [x] T022 [P] [US3] kube-state `clusters/local/traefik/values.yaml`: JSON access log as in contracts/monitoring.md "Access log", `providers.kubernetesCRD.safeNaming: true`, Traefik metrics for Prometheus only (FR-001, FR-008, FR-009)
+- [x] T023 [US2] Traffic panels: total, 2xx/3xx, 4xx/5xx, 404s per path, unique visitors, GB, all over 24 h, every query with `__error__=""` and the number of dropped lines shown next to them; per-shop template in `charts/shop-operator` 0.6.2 and platform dashboard in `charts/shophub` 0.5.0 (FR-005)
 - [ ] T024 [US3] Roll out (ask each time) and check live: quickstart Phase 4; compare a known set of requests exactly, 0 dropped lines (SC-006, SC-008)
   - Before the bring-up the maintainer is told and reboots with only Docker and VS Code open; it also applies the 1-day retention (kube-state #27). Measure Loki's real peak; the last 24 hours stay complete.
+  - The maintainer sees the panel "Log lines not counted (24 h)" rendered in Grafana before T024 is ticked.
+  - A `TargetDown` message for Loki or Alloy during the bring-up is expected; only noted.
   - **Full secret sweep while the test shop still exists, before it's deleted**: T015's scope plus Loki, with a positive control for every search. It replaces T020's incomplete sweep.
 
 **Checkpoint**: US2 and US3 complete. Commit.
