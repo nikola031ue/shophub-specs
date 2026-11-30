@@ -23,7 +23,7 @@ the platform and of every shop. Approach:
 **Primary Dependencies**: prometheus-operator-crds 33.0.2 and kube-prometheus-stack 94.2.2 (both v0.95.2), Loki chart 21.6.4 (3.7.11), Alloy chart 1.16.0 (1.22.0), Tempo chart 3.2.1 (3.1.1);
 prometheus-net 8.2.1; OpenTelemetry .NET 1.21.0, Npgsql.OpenTelemetry 10.0.4, StackExchange.Redis instrumentation 1.21.0-beta.1
 
-**Storage**: local volumes for Prometheus (3 GB, 2 GB size limit), Loki (3 GB), Tempo (2 GB); 3 days
+**Storage**: local volumes for Prometheus (3 GB, 2 GB size limit), Loki (3 GB), Tempo (2 GB); 1 day
 
 **Testing**: `promtool test rules` and rendering in helm-charts CI; envtest (operator); xUnit + Testcontainers (shop, shophub); kube-state e2e on kind; quickstart live
 
@@ -33,7 +33,7 @@ prometheus-net 8.2.1; OpenTelemetry .NET 1.21.0, Npgsql.OpenTelemetry 10.0.4, St
 
 **Performance Goals**: alerts within 5, 10 and 15 minutes (SC-001 to SC-003); a new shop's dashboard within 5 minutes
 
-**Constraints**: 2.5 GB memory, 3 days, only Grafana's sign-in page has a route, no secrets outside Secrets
+**Constraints**: 2.5 GB memory, 1 day, only Grafana's sign-in page has a route, no secrets outside Secrets
 
 **Scale/Scope**: a handful of shops, 1 node; at most 30 tasks
 

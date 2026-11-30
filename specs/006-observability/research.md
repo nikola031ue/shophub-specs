@@ -148,6 +148,7 @@ Real charts and images, one copy each. Load: 20 requests per second, each a 6-sp
 ## R13. Retention (FR-021)
 
 - Prometheus deletes by age and by size. **Loki (on disk) and Tempo can only delete by age**, and the local-path volumes don't enforce their size.
+- **Changed** (maintainer, 2026-11-30): 1 day for all three. A block or chunk is removed only when all of it is older, so the last 24 hours stay complete (to be checked in T024).
 - **Decision** (maintainer, 2026-11-29): FR-021 was rewritten to this: 3 days for all three; `retentionSize` 2 GB for Prometheus; Loki at most 1 MB/s
   (burst 2 MB), Tempo at most 1 MB/s (burst 2 MB), above which data is rejected; `NodeDiskLow`. 74 MB in 24 minutes at about 100 times the expected load.
 
@@ -170,5 +171,6 @@ Real charts and images, one copy each. Load: 20 requests per second, each a 6-sp
 
 - **Proposal** (the maintainer's file, not changed): `[wsl2] memory=7GB, swap=2GB` and `[experimental] autoMemoryReclaim=dropCache`. 7 GB holds the worst case with 1 GB for
   the page cache, and keeps 0.8 GB more for Windows than the default. Not lower than 6.5 GB.
+- **Thresholds changed** (maintainer, 2026-11-30): at least 1.5 GB free before a bring-up or live check (stop under 0.7 GB for more than a minute); a reboot before Phase 4 only if under 1.5 GB.
 - **Windows is the bottleneck**: from today's 2.6 GB the VM grows by about 1.5 GB typically and 3.4 GB at the limits (plus cache). Before Phase 1: at least **4 GB free** and **5 GB of commit** left
   with the cluster running. Closing the browsers and VS Code frees about 3 GB. Test runs with containers and the live checks shouldn't overlap.

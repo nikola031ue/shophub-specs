@@ -37,7 +37,7 @@ The only user is the **maintainer**. Shop owners and buyers see nothing new.
   dashboards (User Story 4). Not the front ends, not the operator. No deviation from Requirement 4.1
   or Principle VII is needed.
 - Q: Memory and retention? → A: at most 2.5 GB of memory for the monitoring (SC-011); metrics, logs
-  and traces are kept for 3 days (FR-021).
+  and traces are kept for 3 days (FR-021; changed to 1 day by the maintainer on 2026-11-30).
 - Q: Logs and traces can only be removed by age, not by size (research R13). → A: FR-021 is rewritten to what is
   achievable; no deviation.
 - Q: How are the dashboards opened? → A: at their own local HTTPS address if the certificate change is small
@@ -254,7 +254,7 @@ request, the database calls and the calls to other services.
   Secret for the dashboards' sign-in and the renewal of the local certificate with the dashboards' host name. ShopHub's chart MUST use the monitoring stack (Requirement 3.3).
 - **FR-020**: No secret MUST appear in metrics, logs, traces, dashboards, alert messages or any repository. Client
   addresses and order references in logs and traces MUST be visible only to maintainers.
-- **FR-021**: Metrics, logs and traces MUST be kept for 3 days and older data removed automatically. Metrics MUST also
+- **FR-021**: Metrics, logs and traces MUST be kept for 1 day, enough for FR-005's last 24 hours, and older data removed automatically. Metrics MUST also
   have a size limit, at which the oldest go first. The intake of logs and traces MUST be limited, so that a flood is cut off
   instead of filling the disk, and an alert MUST fire when the disk is nearly full (FR-016).
 - **FR-022**: Failure or absence of the monitoring MUST NOT affect ShopHub, shops, payments or the operator.

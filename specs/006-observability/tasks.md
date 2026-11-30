@@ -128,7 +128,12 @@ Paths are relative to the workspace; repositories are siblings of `shophub-specs
     - The dashboards' order queries run in promtool with 3 copies; all 49 panel queries accepted by the live Prometheus (syntax only: no shop reports orders yet).
     - Red until the release were helm-charts `install` (image 0.4.0) and kube-state `charts-exist`, `render`, `e2e`; rerun green on the same heads. Released: shop, ShopHub and chart `shophub` 0.4.0, chart `shop-operator` 0.6.1; kube-state merged. Bring-up (T019) waits for approval.
     - CI dashboard check: the minimum of 2 is for `charts/shophub` only; run on broken copies it fails for either or both dashboards missing, empty, invalid or unlabelled. A renamed one is caught by `install`, a copy by the promtool step.
-- [ ] T019 Release shop 0.4.0, ShopHub 0.4.0 and the charts; kube-state PRs; bring up (ask each time)
+  - **T019 bring-up (2026-11-30, UTC)** 00:02:22 to 00:03:46: shop-operator 0.6.1 and shophub 0.4.0 upgraded, 6 unchanged; started with 3.00 GB free, lowest 1.25. Both ShopHub copies are
+    scraped, `/metrics` is 404 on the public address, the payments dashboard was written for Grafana (not opened signed in), all its queries answer, 0 alerts, 0 operator errors, 22 pods ready.
+    - **Finding:** the metric's label `endpoint` collides with the one Prometheus adds to targets, so the route is stored as `exported_endpoint` (contract: route template as label). No panel uses it yet.
+    - The 1,307 to 1,351 MiB peak of monitoring (22:10:36) is proven a double count: 18 series instead of at most 9 after the restart; one per container, the 8-hour peak is **865 MiB**.
+    - Maintainer, 2026-11-30: thresholds 1.5 GB (research R15), retention 1 day (FR-021); heavy tests in CI.
+- [x] T019 Release shop 0.4.0, ShopHub 0.4.0 and the charts; kube-state PRs; bring up (ask each time)
 - [ ] T020 [US2] Live check: quickstart Phase 3 (the maintainer pays 3 orders with MetaMask)
 
 **Checkpoint**: commit.

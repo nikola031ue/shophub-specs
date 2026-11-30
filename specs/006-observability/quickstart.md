@@ -7,7 +7,7 @@ Live checks use throwaway shops; hand changes are recorded and undone at once. C
 
 | # | Step | Done when |
 |---|------|-----------|
-| M0 | `.wslconfig` as proposed in research R15, `wsl --shutdown`, start Docker Desktop | `MemTotal` about 7 GB; at least 4 GB free and 5 GB of commit left with the cluster running |
+| M0 | `.wslconfig` as proposed in research R15, `wsl --shutdown`, start Docker Desktop | `MemTotal` about 7 GB; at least 1.5 GB free and 5 GB of commit left with the cluster running |
 | M1 | In your own terminal: `read -rs GRAFANA_PW`, then `kubectl create namespace monitoring` and `kubectl create secret generic monitoring-grafana -n monitoring --from-literal=admin-user=admin --from-literal=admin-password="$GRAFANA_PW"`, then `unset GRAFANA_PW` | the Secret exists (length check only; never in chat) |
 | M2 | kube-state README "Local HTTPS" with the third name: `mkcert -cert-file shophub.pem -key-file shophub-key.pem shophub.localhost '*.shops.localhost' grafana.localhost`, then `kubectl delete secret shophub-tls -n traefik`, `kubectl create secret tls shophub-tls -n traefik --cert=shophub.pem --key=shophub-key.pem`, `rm shophub.pem shophub-key.pem` | the certificate lists three names; ShopHub still opens |
 
