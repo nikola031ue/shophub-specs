@@ -134,7 +134,21 @@ Paths are relative to the workspace; repositories are siblings of `shophub-specs
     - The 1,307 to 1,351 MiB peak of monitoring (22:10:36) is proven a double count: 18 series instead of at most 9 after the restart; one per container, the 8-hour peak is **865 MiB**.
     - Maintainer, 2026-11-30: thresholds 1.5 GB (research R15), retention 1 day (FR-021); heavy tests in CI.
 - [x] T019 Release shop 0.4.0, ShopHub 0.4.0 and the charts; kube-state PRs; bring up (ask each time)
-- [ ] T020 [US2] Live check: quickstart Phase 3 (the maintainer pays 3 orders with MetaMask)
+  - **T020 live check (2026-11-30, UTC)** Shop `s2cckenylc` (`high`, PostgreSQL, 3 copies of shop 0.4.0) created 00:21:21, Ready after 28 s, payments read after 29 s, deleted after the check.
+    - All 3 copies reported **2 waiting, 3 paid, 1 expired** at 08:04:03, and both dashboards' queries gave the same numbers. The maintainer confirmed both dashboards in Grafana: 2/3/1 (not 6/9/3),
+      about 2 min behind, 3 of 3 copies, 0 alerts, 0 restarts, 4 CPU and memory lines, everything readable.
+    - Order of events: `H0JH31AJVE` unpaid, seen Expired in the morning (the moment wasn't measured); then paid by the maintainer, 1.00 mUSDT each to C: `FA0VZAASDJ` (block 12242243), `V2Y2GKATMC` (12242252),
+      `NQE8YF81TV` (12242275); then the unpaid `88QDPYHT50` and `A3P3834QCK` (08:03:47). Transactions as recorded by the shop, not read again from the chain.
+    - The maintainer sent the three references before the third was Paid (PendingPayment at 08:00:27, mined 08:02:00). Nothing was placed until all three were Paid; no effect on the result.
+    - Isolation (FR-006): 8082 of the shop and ShopHub and the shop's 8081 refused from pods in `shops` and `default` (network control ok); public `/metrics` 404; Prometheus scrapes them.
+    - Alerts: `ShopNotReady` pending for one sample at creation, nothing fired; Discord's counter unchanged (22, 0 failed). Operator errors 0.
+    - After deleting (9.7 s): 0 objects of it in all listable kinds, no volume, its dashboard file removed by the sidecar, its series gone from instant queries, URL 404, 22 pods ready.
+      Its samples stay until retention; the test owner `t020-live@example.test` stays (no delete endpoint).
+    - Sweep over 20 values, incl. the saved logs: 0 secrets; the one match is the chart's default Alertmanager configuration again (as in T015). **Limit:** run after the delete, so it covers neither
+      the shop's own secrets (database, admin) nor its pods' logs; T029's sweep must run while a shop exists.
+    - Memory: 1.24 GB free at 07:33 (below the gate, so the payments waited) and 3.5 GB three minutes later without any change by us; lowest reading 0.90 GB at 09:04:13 local, above the stop rule (0.7). Sampled only
+      at those times. Free memory jumped by about 2 GB at 08:35:09 and 09:05:09 local; cause not known.
+- [x] T020 [US2] Live check: quickstart Phase 3 (the maintainer pays 3 orders with MetaMask)
 
 **Checkpoint**: commit.
 
