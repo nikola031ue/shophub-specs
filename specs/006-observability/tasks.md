@@ -198,6 +198,12 @@ Paths are relative to the workspace; repositories are siblings of `shophub-specs
 
 **Independent test**: quickstart Phase 5.
 
+  - **T025 to T027 are in PRs, not merged (2026-11-30)**: kube-state #31 (Tempo; a flood of 19 MB in 1 s: 14 of 100 requests accepted, 86 rejected; the retention test covers Tempo), shop #13, ShopHub #19, helm-charts #21
+    (tracing address; "lost" exact: 199 on the live Prometheus, where the old formula shows 0). Mutation check in CI: shop 26 of 26 (one by the timeout), ShopHub 28 of 28 and Tempo 12 of 12, after it had found 2 and 2 survivors
+    (gaps in the tests, closed); the "lost" formula 3 of 3.
+    - Only listed attributes leave the apps, without paths (a client can type anything there) and without events (exception texts). A trace id that comes through the entry point is ignored.
+    - Limit: pods of one app share a stream, so Loki refuses lines that arrive more than an hour behind newer ones (a collector that was down); the panel counts them as lost.
+    - Limit: while Tempo is down its absence isn't alerted; the traces of that time are lost (Edge Cases).
 - [ ] T025 [P] [US4] kube-state release `tempo` (`clusters/local/tempo/`): retention, the intake limit in contracts/monitoring.md proven by a rejected flood, NetworkPolicy for 4318, datasource with links from logs (FR-021, FR-024)
 - [ ] T026 [P] [US4] shop `src/Shop.Api/Observability/Tracing.cs`: OpenTelemetry as in research R10 (pinned beta for Redis), trace id in logs; tests with an in-memory exporter: database spans on both stores, health and metrics not traced, no query string, cookie, header, body or database value, an unreachable collector doesn't slow a request (FR-023, FR-025)
 - [ ] T027 [P] [US4] shophub `src/ShopHub.Api/Observability/Tracing.cs`: the same, and a call to a shop continues the trace; tests
