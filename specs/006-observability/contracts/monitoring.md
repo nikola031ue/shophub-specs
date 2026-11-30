@@ -55,5 +55,5 @@ port also from Traefik's pods, and TCP 4318 (Tempo) from `shops` and `shophub`. 
 
 ## Retention and intake
 
-1 day everywhere (`retention: 1d`, `retention_period: 24h`, Loki's minimum, `retention: 24h`). Prometheus `retentionSize: 2GB`. Loki `ingestion_rate_mb: 1`, burst 2. Tempo `overrides.defaults.ingestion`: `rate_limit_bytes: 1000000`, `burst_size_bytes: 2000000`
+1 day everywhere (`retention: 1d`, `retention_period: 24h`, `retention: 24h`). Prometheus `retentionSize: 2GB`. Loki `ingestion_rate_mb: 1`, burst 2. Tempo `overrides.defaults.ingestion`: `rate_limit_bytes: 1000000`, `burst_size_bytes: 2000000`
 (to be proven by a rejected flood in T025).

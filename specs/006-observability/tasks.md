@@ -168,9 +168,22 @@ Paths are relative to the workspace; repositories are siblings of `shophub-specs
 - [x] T021 [P] [US3] kube-state releases `loki` and `alloy` (`clusters/local/{loki,alloy}/`): retention, intake limits, labels (the shop also for database pods, by name, tested for CNPG and Redis), JSON access log parsing, NetworkPolicies, datasource (FR-007, FR-021)
 - [x] T022 [P] [US3] kube-state `clusters/local/traefik/values.yaml`: JSON access log as in contracts/monitoring.md "Access log", `providers.kubernetesCRD.safeNaming: true`, Traefik metrics for Prometheus only (FR-001, FR-008, FR-009)
 - [x] T023 [US2] Traffic panels: total, 2xx/3xx, 4xx/5xx, 404s per path, unique visitors, GB, all over 24 h, every query with `__error__=""` and the number of dropped lines shown next to them; per-shop template in `charts/shop-operator` 0.6.2 and platform dashboard in `charts/shophub` 0.5.0 (FR-005)
+  - **T024 live check (2026-11-30, UTC; not ticked: the maintainer sees the panels first)** Bring-up 11:00:33 to 11:04:39 after a reboot: loki and alloy installed, traefik, shop-operator 0.6.2, shophub 0.5.0 and
+    monitoring upgraded, 4 unchanged; started at 1.75 GB free, lowest 1.27. `TargetDown` for Loki and Alloy was pending, as expected; nothing fired, 0 Discord messages.
+    - Shops `swcvebov3s` (`high`, PostgreSQL) and `sttp4h3amt` (`standard`, Redis). Free memory was 0.08 GB at 11:07:53 when the second started, for at most 29 s; then 2.7 GB.
+    - Known set: 60 requests (50 of 2xx/3xx with 10 of 304, 10 of 4xx; 7 of 404 on 3 paths), 28,801 bytes, 2 browsers: **exact** on the dashboard's own queries within 7 s; the other shop's request and 3 plain
+      HTTP redirects weren't counted. An access log entry was found after 1.2 s. **Limit:** behind Docker Desktop every client has one address (172.18.0.2), so visitors differ by browser only.
+    - Replaced copies of operator, ShopHub and shop: each old log and its last known line found; PostgreSQL's and Redis' logs by shop; no SafeNaming warning; no cookie, authorization or query in the access log.
+    - Retention (SC-014 b): Loki 1d, deletion on; Prometheus 1d or 2 GiB in its loaded configuration and at run time (its flag page shows how the process was started, 3d).
+    - Loki's peak 104 MiB of 288, Alloy 77 of 160, the whole monitoring 1,062 MiB (40 minutes, light load).
+    - **Finding:** Loki refused 199 lines (`too_far_behind`) at Alloy's first start: log files from before, more than an hour older than newer lines of the same stream. None of the live check's. The panel's "lost"
+      number showed 0, because `increase()` doesn't see a counter that starts above 0. Fix with a test in Phase 5's charts.
+    - **Full secret sweep with both shops running** (replaces T020's): 44 values also as base64, JSON and URL, 192 searches (git, logs, all of Loki, Prometheus labels, APIs, resources, Helm releases, web answers, saved logs),
+      none empty, each with a content control and a matcher control: **0 secrets**. The one match is the chart's default Alertmanager configuration (no URL, token or webhook). Not searched: 2 values too short to be secrets
+      (a namespace name, a user name).
 - [ ] T024 [US3] Roll out (ask each time) and check live: quickstart Phase 4; compare a known set of requests exactly, 0 dropped lines (SC-006, SC-008)
   - Before the bring-up the maintainer is told and reboots with only Docker and VS Code open; it also applies the 1-day retention (kube-state #27). Measure Loki's real peak.
-  - Retention (maintainer, 2026-11-30; SC-014): mechanism proven in CI, 24 h window not observed live. (a) CI shows old data deleted and newer kept in Loki, Prometheus and Tempo; (b) the 1-day setting is
+  - Retention (maintainer, 2026-11-30; SC-014): mechanism proven in CI (kube-state #30), 24 h window not observed live. (a) CI shows old data deleted and newer kept in Loki, Prometheus and Tempo; (b) the 1-day setting is
     confirmed live in Prometheus and Loki here, and in Tempo in T028, when it is first on the cluster.
   - The maintainer sees the panel "Log lines not counted (24 h)" rendered in Grafana before T024 is ticked.
   - A `TargetDown` message for Loki or Alloy during the bring-up is expected; only noted.
@@ -193,6 +206,8 @@ Paths are relative to the workspace; repositories are siblings of `shophub-specs
 
 ## Phase 6: Close
 
+  - SC-004 and SC-011 (maintainer, 2026-11-30): the full 24 hours, no deviation. The window starts only after Phase 5's bring-up, with 2 throwaway shops and the whole stack including Tempo, and runs overnight.
+    Nothing is merged or deployed on the cluster during it. Spec 006 closes when it ends (2026-12-01).
 - [ ] T029 Final checks: quickstart Phase 6 (24 hours: SC-004, SC-011; monitoring stopped: SC-012, the maintainer pays; sweep SC-010); every SC recorded with its limits in spec.md "Validation"
 - [ ] T030 READMEs (shop, shophub, shop-operator, helm-charts, kube-state) via PRs; self-review of all 006 PRs with a findings table; plan.md "Deferred follow-ups"; status Implemented, PR and tag `spec-006-done` after the maintainer's OK
 
