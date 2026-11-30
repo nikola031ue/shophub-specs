@@ -198,15 +198,26 @@ Paths are relative to the workspace; repositories are siblings of `shophub-specs
 
 **Independent test**: quickstart Phase 5.
 
-  - **T025 to T027 are in PRs, not merged (2026-11-30)**: kube-state #31 (Tempo; a flood of 19 MB in 1 s: 14 of 100 requests accepted, 86 rejected; the retention test covers Tempo), shop #13, ShopHub #19, helm-charts #21
+  - **T028 rollout and live check (2026-11-30, UTC; not ticked: the maintainer sees the panel and the traces first)** Merged: shop #13 `54102a2`, ShopHub #19 `7ca7b79` (both released as 0.5.0), helm-charts #21 `47b1e68`,
+    kube-state #31 `0aaf4cc` and #32 `7fbe5f0`. Asked for by the maintainer and added to #21: names for both numbers of "Log lines not counted", red only for problems (Grafana's hidden default is red from 80), TargetDown for Tempo.
+    - Bring-up 14:42:18 to 14:45:04: tempo installed, shop-operator, shophub and monitoring upgraded, 7 unchanged; 4.22 GB free at the start, lowest 1.77. 0 restarts, 0 alerts, 0 Discord messages.
+    - **SC-013: 20 of 20** requests (6 to each shop, 8 to ShopHub) found as traces within 33 s, each with its database calls and shop; ShopHub's two calls to a shop in the same trace. Only listed attributes, 0 events,
+      0 health or metrics traces (control: 25 traces).
+    - A ShopHub log entry's trace id finds its trace. **Limit:** a shop writes no log entry during an ordinary request, so for the shop this is proven by tests only.
+    - Tempo at 0 copies (quickstart; undone after 35 s): a shop's median answer 68.4 ms with and 66.7 ms without it. Those traces are lost, earlier ones are still there after its restart.
+    - Retention (SC-014 b): Tempo's running configuration has 24h in both places; intake 1 MB/s, burst 2 MB.
+    - "lost" now shows 199 on all three dashboards' own queries.
+    - Memory 1,163 MiB of monitoring right after; Tempo 45 of 448, Grafana 365 of 448 after its start.
+    - Found, older than this phase: ShopHub logs each request's address with its query at level Information, health checks too. Nothing secret is in ShopHub's queries; recorded as a follow-up.
+  - **T025 to T027 merged (2026-11-30)**: kube-state #31 (Tempo; a flood of 19 MB in 1 s: 14 of 100 requests accepted, 86 rejected; the retention test covers Tempo), shop #13, ShopHub #19, helm-charts #21
     (tracing address; "lost" exact: 199 on the live Prometheus, where the old formula shows 0). Mutation check in CI: shop 26 of 26 (one by the timeout), ShopHub 28 of 28 and Tempo 12 of 12, after it had found 2 and 2 survivors
     (gaps in the tests, closed); the "lost" formula 3 of 3.
     - Only listed attributes leave the apps, without paths (a client can type anything there) and without events (exception texts). A trace id that comes through the entry point is ignored.
     - Limit: pods of one app share a stream, so Loki refuses lines that arrive more than an hour behind newer ones (a collector that was down); the panel counts them as lost.
-    - Limit: while Tempo is down its absence isn't alerted; the traces of that time are lost (Edge Cases).
-- [ ] T025 [P] [US4] kube-state release `tempo` (`clusters/local/tempo/`): retention, the intake limit in contracts/monitoring.md proven by a rejected flood, NetworkPolicy for 4318, datasource with links from logs (FR-021, FR-024)
-- [ ] T026 [P] [US4] shop `src/Shop.Api/Observability/Tracing.cs`: OpenTelemetry as in research R10 (pinned beta for Redis), trace id in logs; tests with an in-memory exporter: database spans on both stores, health and metrics not traced, no query string, cookie, header, body or database value, an unreachable collector doesn't slow a request (FR-023, FR-025)
-- [ ] T027 [P] [US4] shophub `src/ShopHub.Api/Observability/Tracing.cs`: the same, and a call to a shop continues the trace; tests
+    - Limit: the traces of a time when Tempo is down are lost (Edge Cases); TargetDown reports it.
+- [x] T025 [P] [US4] kube-state release `tempo` (`clusters/local/tempo/`): retention, the intake limit in contracts/monitoring.md proven by a rejected flood, NetworkPolicy for 4318, datasource with links from logs (FR-021, FR-024)
+- [x] T026 [P] [US4] shop `src/Shop.Api/Observability/Tracing.cs`: OpenTelemetry as in research R10 (pinned beta for Redis), trace id in logs; tests with an in-memory exporter: database spans on both stores, health and metrics not traced, no query string, cookie, header, body or database value, an unreachable collector doesn't slow a request (FR-023, FR-025)
+- [x] T027 [P] [US4] shophub `src/ShopHub.Api/Observability/Tracing.cs`: the same, and a call to a shop continues the trace; tests
 - [ ] T028 [US4] Release shop 0.5.0 and ShopHub 0.5.0; the tracing address in `charts/shop-operator` 0.6.3 and `charts/shophub` 0.6.0; kube-state PRs; bring up (ask each time); quickstart Phase 5 (SC-013); Tempo's 1-day retention confirmed live (SC-014)
 
 **Checkpoint**: US4 complete. Commit.
