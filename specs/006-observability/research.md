@@ -99,6 +99,7 @@ Real charts and images, one copy each. Load: 20 requests per second, each a 6-sp
   404s per path, bytes, and visitors as distinct (address, browser) per day. `max_query_series` 5,000. **Measured**: all four queries ran; the count of visitors was right (1,400).
 - **Found**: one unparsable line makes the whole LogQL query fail (run 2, a line cut in the middle). Every query on access logs therefore ends with
   `| __error__=""`, and because that filter would hide a lost line, the dashboard shows the number of dropped lines next to the counts; it must be 0 in Phase 4's check.
+- **Found in T023**: `__error__=""` isn't enough. Loki's extraction of single JSON fields accepts a cut or damaged line and counted it. The queries therefore first match the whole line's JSON shape.
 - Only the HTTPS entry point is counted, so a redirect from HTTP isn't counted twice.
 - **Limit**: ShopHub's own calls to shops don't pass the entry point and aren't counted.
 
@@ -120,6 +121,8 @@ Real charts and images, one copy each. Load: 20 requests per second, each a 6-sp
 - **Decision**: Alloy as a DaemonSet (Promtail has reached end of life) and Loki as one monolithic copy on disk. Labels: namespace, app, shop, container. The shop is the pod's label or, in `shops`, the pod name's id: database pods don't carry the label (checked on CNPG). Traefik's
   access log is JSON on stdout.
 - **Charts**: the community charts for Loki and Tempo; Grafana's Tempo chart is marked deprecated (checked).
+- **Limit** (measured in CI): Alloy looks for new pods every 5 s, so a pod deleted before that isn't collected. A discovered pod's last line, written during its deletion, is kept.
+- The pod's name is structured metadata, not a label. A restarted Alloy continues where it stopped (position file on the node): about 130 entries sent instead of 3,700.
 
 ## R10. Traces (FR-023 to FR-025)
 

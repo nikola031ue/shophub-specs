@@ -27,7 +27,7 @@ No new stored data in ShopHub or the shops. New objects and their owners:
 | resources, Deployment and custom resource state | cAdvisor, kube-state-metrics, node-exporter | namespace, pod, shop | 1 day |
 | orders by state, database size | shop, port 8082 | shop (pod label), same on every copy | 1 day |
 | traffic | Traefik access log in Loki | `RequestHost` | 1 day |
-| logs | Alloy to Loki | namespace, app, shop (pod label, or in `shops` the id the pod name starts with: databases), container | 1 day |
+| logs | Alloy to Loki | namespace, app, shop (pod label, or in `shops` the id the pod name starts with: databases), container; the pod's name as structured metadata | 1 day |
 | traces | shop and ShopHub to Tempo | `service.name`, `shop` | 1 day |
 
 The label `shop` in metrics and logs is the shop id. cAdvisor has only pod names, so it is taken from the pod name's prefix in queries; kube-state-metrics takes it from the object.

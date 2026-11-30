@@ -25,7 +25,7 @@ under 2,384 MiB, including the containers that prometheus-operator makes at run 
 | `shophub_wallet_created{shop,wallet}` | Unix seconds | kube-state-metrics |
 | `shop_orders{state="waiting"\|"paid"\|"expired"}` | gauge | shop, port 8082 `/metrics` |
 | `shop_database_bytes` | gauge | shop |
-| `http_request_duration_seconds` | histogram, route template as label (never the raw path) | shop, ShopHub |
+| `http_request_duration_seconds` | histogram, route template as label `route` (the app's `endpoint`, renamed when scraped; never the raw path) | shop, ShopHub |
 | controller-runtime metrics | – | operator, port 8080 |
 
 ## Alerts (all with `severity`; per-shop ones with `shop`)
@@ -38,14 +38,14 @@ under 2,384 MiB, including the containers that prometheus-operator makes at run 
 | `ShopHubDown` | no available ShopHub copy | 2 m | 5 min |
 | `NodeNotReady` | node condition Ready false or unknown | 2 m | – |
 | `NodeMemoryLow` / `NodeCPUHigh` / `NodeDiskLow` | memory or disk available < 10%; CPU > 90% | 10 m / 15 m / 10 m | – |
-| `TargetDown` | an expected scrape target is gone | 5 m | – |
+| `TargetDown` | an expected scrape target (also Traefik, Loki, Alloy) is gone or doesn't answer | 5 m | – |
 
 Routes: `groupBy [alertname, shop]`, `groupWait 30s`, `groupInterval 1m`, `repeatInterval 4h`, `sendResolved: true`. The platform's has no matcher; a shop's has
 `shop = <id>`. Titles name the alert and the shop only, not every label.
 
 ## Access log (Phase 4)
 
-JSON, entry point `websecure`: time, `RequestHost`, method, path without query, status, bytes, duration, client address, `User-Agent`. All other headers dropped.
+JSON, HTTPS only (the redirect from plain HTTP is internal and never logged): time, `RequestHost`, method, path without query, status, bytes, duration, client address, `User-Agent`. All other fields and headers dropped. In Loki: `{namespace="traefik", log="access"}`. Counted are only lines that match the whole JSON shape; the others are shown as not counted.
 
 ## Access
 
