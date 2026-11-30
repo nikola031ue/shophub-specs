@@ -168,7 +168,7 @@ Paths are relative to the workspace; repositories are siblings of `shophub-specs
 - [x] T021 [P] [US3] kube-state releases `loki` and `alloy` (`clusters/local/{loki,alloy}/`): retention, intake limits, labels (the shop also for database pods, by name, tested for CNPG and Redis), JSON access log parsing, NetworkPolicies, datasource (FR-007, FR-021)
 - [x] T022 [P] [US3] kube-state `clusters/local/traefik/values.yaml`: JSON access log as in contracts/monitoring.md "Access log", `providers.kubernetesCRD.safeNaming: true`, Traefik metrics for Prometheus only (FR-001, FR-008, FR-009)
 - [x] T023 [US2] Traffic panels: total, 2xx/3xx, 4xx/5xx, 404s per path, unique visitors, GB, all over 24 h, every query with `__error__=""` and the number of dropped lines shown next to them; per-shop template in `charts/shop-operator` 0.6.2 and platform dashboard in `charts/shophub` 0.5.0 (FR-005)
-  - **T024 live check (2026-11-30, UTC; not ticked: open until the corrected "lost" number is shown in Phase 5)** Bring-up 11:00:33 to 11:04:39 after a reboot: loki and alloy installed, traefik, shop-operator 0.6.2, shophub 0.5.0 and
+  - **T024 live check (2026-11-30, UTC)** Bring-up 11:00:33 to 11:04:39 after a reboot: loki and alloy installed, traefik, shop-operator 0.6.2, shophub 0.5.0 and
     monitoring upgraded, 4 unchanged; started at 1.75 GB free, lowest 1.27. `TargetDown` for Loki and Alloy was pending, as expected; nothing fired, 0 Discord messages.
     - Shops `swcvebov3s` (`high`, PostgreSQL) and `sttp4h3amt` (`standard`, Redis). Free memory was 0.08 GB at 11:07:53 when the second started, for at most 29 s; then 2.7 GB.
     - Known set: 60 requests (50 of 2xx/3xx with 10 of 304, 10 of 4xx; 7 of 404 on 3 paths), 28,801 bytes, 2 browsers: **exact** on the dashboard's own queries within 7 s; the other shop's request and 3 plain
@@ -182,7 +182,7 @@ Paths are relative to the workspace; repositories are siblings of `shophub-specs
     - **Full secret sweep with both shops running** (replaces T020's): 44 values also as base64, JSON and URL, 192 searches (git, logs, all of Loki, Prometheus labels, APIs, resources, Helm releases, web answers, saved logs),
       none empty, each with a content control and a matcher control: **0 secrets**. The one match is the chart's default Alertmanager configuration (no URL, token or webhook). Not searched: 2 values too short to be secrets
       (a namespace name, a user name).
-- [ ] T024 [US3] Roll out (ask each time) and check live: quickstart Phase 4; compare a known set of requests exactly, 0 dropped lines (SC-006, SC-008)
+- [x] T024 [US3] Roll out (ask each time) and check live: quickstart Phase 4; compare a known set of requests exactly, 0 dropped lines (SC-006, SC-008)
   - Before the bring-up the maintainer is told and reboots with only Docker and VS Code open; it also applies the 1-day retention (kube-state #27). Measure Loki's real peak.
   - Retention (maintainer, 2026-11-30; SC-014): mechanism proven in CI (kube-state #30), 24 h window not observed live. (a) CI shows old data deleted and newer kept in Loki, Prometheus and Tempo; (b) the 1-day setting is
     confirmed live in Prometheus and Loki here, and in Tempo in T028, when it is first on the cluster.
@@ -198,7 +198,7 @@ Paths are relative to the workspace; repositories are siblings of `shophub-specs
 
 **Independent test**: quickstart Phase 5.
 
-  - **T028 rollout and live check (2026-11-30, UTC; not ticked: the maintainer sees the panel and the traces first)** Merged: shop #13 `54102a2`, ShopHub #19 `7ca7b79` (both released as 0.5.0), helm-charts #21 `47b1e68`,
+  - **T028 rollout and live check (2026-11-30, UTC)** Merged: shop #13 `54102a2`, ShopHub #19 `7ca7b79` (both released as 0.5.0), helm-charts #21 `47b1e68`,
     kube-state #31 `0aaf4cc` and #32 `7fbe5f0`. Asked for by the maintainer and added to #21: names for both numbers of "Log lines not counted", red only for problems (Grafana's hidden default is red from 80), TargetDown for Tempo.
     - Bring-up 14:42:18 to 14:45:04: tempo installed, shop-operator, shophub and monitoring upgraded, 7 unchanged; 4.22 GB free at the start, lowest 1.77. 0 restarts, 0 alerts, 0 Discord messages.
     - **SC-013: 20 of 20** requests (6 to each shop, 8 to ShopHub) found as traces within 33 s, each with its database calls and shop; ShopHub's two calls to a shop in the same trace. Only listed attributes, 0 events,
@@ -208,6 +208,9 @@ Paths are relative to the workspace; repositories are siblings of `shophub-specs
     - Retention (SC-014 b): Tempo's running configuration has 24h in both places; intake 1 MB/s, burst 2 MB.
     - "lost" now shows 199 on all three dashboards' own queries.
     - Memory 1,163 MiB of monitoring right after; Tempo 45 of 448, Grafana 365 of 448 after its start.
+    - The maintainer looked in Grafana: panel and colours match, unreadable 0 and lost 199, the trace shows ShopHub and the shop with database calls, the link from a log entry works
+      (evidence/t028-lost-panel.png, t028-trace.png).
+    - Grafana's limit 448 to 512 MiB on the maintainer's order (365 measured), kube-state #33 `d9aa58a`: sum 2,368 of 2,384. Applied 15:22:20 to 15:23:47, only `monitoring` upgraded, lowest 1.89 GB free, Grafana 0 restarts.
     - Found, older than this phase: ShopHub logs each request's address with its query at level Information, health checks too. Nothing secret is in ShopHub's queries; recorded as a follow-up.
   - **T025 to T027 merged (2026-11-30)**: kube-state #31 (Tempo; a flood of 19 MB in 1 s: 14 of 100 requests accepted, 86 rejected; the retention test covers Tempo), shop #13, ShopHub #19, helm-charts #21
     (tracing address; "lost" exact: 199 on the live Prometheus, where the old formula shows 0). Mutation check in CI: shop 26 of 26 (one by the timeout), ShopHub 28 of 28 and Tempo 12 of 12, after it had found 2 and 2 survivors
@@ -218,7 +221,7 @@ Paths are relative to the workspace; repositories are siblings of `shophub-specs
 - [x] T025 [P] [US4] kube-state release `tempo` (`clusters/local/tempo/`): retention, the intake limit in contracts/monitoring.md proven by a rejected flood, NetworkPolicy for 4318, datasource with links from logs (FR-021, FR-024)
 - [x] T026 [P] [US4] shop `src/Shop.Api/Observability/Tracing.cs`: OpenTelemetry as in research R10 (pinned beta for Redis), trace id in logs; tests with an in-memory exporter: database spans on both stores, health and metrics not traced, no query string, cookie, header, body or database value, an unreachable collector doesn't slow a request (FR-023, FR-025)
 - [x] T027 [P] [US4] shophub `src/ShopHub.Api/Observability/Tracing.cs`: the same, and a call to a shop continues the trace; tests
-- [ ] T028 [US4] Release shop 0.5.0 and ShopHub 0.5.0; the tracing address in `charts/shop-operator` 0.6.3 and `charts/shophub` 0.6.0; kube-state PRs; bring up (ask each time); quickstart Phase 5 (SC-013); Tempo's 1-day retention confirmed live (SC-014)
+- [x] T028 [US4] Release shop 0.5.0 and ShopHub 0.5.0; the tracing address in `charts/shop-operator` 0.6.3 and `charts/shophub` 0.6.0; kube-state PRs; bring up (ask each time); quickstart Phase 5 (SC-013); Tempo's 1-day retention confirmed live (SC-014)
 
 **Checkpoint**: US4 complete. Commit.
 
@@ -226,6 +229,8 @@ Paths are relative to the workspace; repositories are siblings of `shophub-specs
 
   - SC-004 and SC-011 (maintainer, 2026-11-30): the full 24 hours, no deviation. The window starts only after Phase 5's bring-up, with T024's 2 throwaway shops (not new ones) and the whole stack including Tempo, and runs overnight.
     Nothing is merged or deployed on the cluster during it. Spec 006 closes when it ends (2026-12-01).
+  - **24 h window: from 2026-11-30 15:24:17 UTC to 2026-12-01 15:24:17 UTC.** At its start: 35 containers ready, 0 alerts (also none pending), 23 of 23 targets up, 0 Discord messages, monitoring 1,232 MiB,
+    PC 2.03 GB free. Baseline of every container's restarts, pod and Helm revision saved; nothing is merged or deployed and no request is sent to the shops until the end.
 - [ ] T029 Final checks: quickstart Phase 6 (24 hours: SC-004, SC-011; monitoring stopped: SC-012, the maintainer pays; sweep SC-010); every SC recorded with its limits in spec.md "Validation"
 - [ ] T030 READMEs (shop, shophub, shop-operator, helm-charts, kube-state) via PRs; self-review of all 006 PRs with a findings table; plan.md "Deferred follow-ups"; status Implemented, PR and tag `spec-006-done` after the maintainer's OK
 
