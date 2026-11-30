@@ -177,6 +177,8 @@ Paths are relative to the workspace; repositories are siblings of `shophub-specs
     - Retention (SC-014 b): Loki 1d, deletion on; Prometheus 1d or 2 GiB in its loaded configuration and at run time (its flag page shows how the process was started, 3d).
     - Loki's peak 104 MiB of 288, Alloy 77 of 160, the whole monitoring 1,062 MiB (40 minutes, light load).
     - The maintainer compared the panels in Grafana: all numbers match, "Log lines not counted" renders two values without an error. Both shops stay and are reused for the 24 h window.
+      Before image, taken by the maintainer at 14:01 local time (UTC+1): evidence/t024-lost-panel.png ("Value #A", lost 0, Requests and Traffic red at normal values). After the fix: evidence/t028-lost-panel.png (T028).
+      The two show different dashboards (the shop's and the platform's); the panel is the same.
     - **Finding:** Loki refused 199 lines (`too_far_behind`) at Alloy's first start: log files from before, more than an hour older than newer lines of the same stream. None of the live check's. The panel's "lost"
       number showed 0, because `increase()` doesn't see a counter that starts above 0. Fix with a test in Phase 5's charts.
     - **Full secret sweep with both shops running** (replaces T020's): 44 values also as base64, JSON and URL, 192 searches (git, logs, all of Loki, Prometheus labels, APIs, resources, Helm releases, web answers, saved logs),
