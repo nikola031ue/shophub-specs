@@ -233,7 +233,7 @@ Paths are relative to the workspace; repositories are siblings of `shophub-specs
     Nothing is merged or deployed on the cluster during it. Spec 006 closes when it ends (2026-12-01).
   - **24 h window: from 2026-11-30 15:24:17 UTC to 2026-12-01 15:24:17 UTC.** At its start: 35 containers ready, 0 alerts (also none pending), 23 of 23 targets up, 0 Discord messages, monitoring 1,232 MiB,
     PC 2.03 GB free. Baseline of every container's restarts, pod and Helm revision saved; nothing is merged or deployed and no request is sent to the shops until the end.
-- [ ] T029 Final checks: quickstart Phase 6 (24 hours: SC-004, SC-011; monitoring stopped: SC-012, the maintainer pays; sweep SC-010); every SC recorded with its limits in spec.md "Validation"
+- [x] T029 Final checks: quickstart Phase 6 (24 hours: SC-004, SC-011; monitoring stopped: SC-012, the maintainer pays; sweep SC-010); every SC recorded with its limits in spec.md "Validation"
   - **SC-004 and SC-011 hold over the full window** (read-only check 2026-12-01 15:31 UTC, for 2026-11-30 15:24:17 to 2026-12-01 15:24:17 UTC; nothing on the cluster was changed by hand, Helm revisions as at the start):
     - SC-004: 0 alerts firing and 0 pending at any evaluation, 0 Discord messages sent, 0 failed.
     - SC-011: monitoring at most 1,320 MiB (2.5 GB is 2,384), 1,137 at the end; no container restarted, was replaced, was not ready at any sample or ran out of memory, in any namespace; 0 targets down.
@@ -249,6 +249,15 @@ Paths are relative to the workspace; repositories are siblings of `shophub-specs
       Reading 4 traces by id raised it from 177 to 282 MiB, and a search over about one minute from 189 to 357. **Follow-up for the maintainer: a heavy reader can crash Tempo.**
     - **Accepted by the maintainer with its limits (2026-12-02).** The two follow-ups (Tempo's memory; no alert on an OOM kill or restart) and the open item (3 requests) are in plan.md "Deferred follow-ups".
     - Limits: Grafana's own database and the images in the repositories weren't searched, nor were secrets of shops deleted earlier; Discord messages only through the alerts they're built from; CI logs weren't searched.
+  - **SC-012 (2026-12-01, UTC)**: at 23:14:37 all nine monitoring workloads were stopped (seven scaled to 0, Alloy and node-exporter by a `nodeSelector` without a node; 0 pods left); shop-operator, both database
+    operators, Traefik and ShopHub ran on. Shop `stgp6gi2bq` (Redis) created through ShopHub, Ready after 23 s. Order `K3PB6CH1K0` placed 23:19:09, paid by the maintainer with MetaMask (block 12253242, 23:19:24,
+    from `0xE3C0…A2Cf`; which of the testers was not said), seen Paid at 23:21:19, with 0 monitoring pods at 23:21:23.
+    - Restored 23:21:24 to 23:22:12 from the specs saved outside git before: 9 of 9 specs as saved, Alloy and node-exporter ready on 1 of 1 nodes, 25 of 25 targets up (23 and the new shop's 2).
+      In the 15 minutes after: 0 alerts, 0 Discord messages, 0 restarts. No alert fired, so there was none to record as an expected effect.
+    - Limits: one shop, one order, the database kind Redis; nothing was recorded by the monitoring from 23:14 to 23:22, so the proof is the shop's and the cluster's own answers. Prometheus' and Alertmanager's
+      objects weren't changed (their operator was stopped first), only their StatefulSets.
+  - **Cleanup (2026-12-01, UTC)**: `swcvebov3s`, `sttp4h3amt` and `stgp6gi2bq` deleted through ShopHub by name, nothing left after 13.5, 5.9 and 6.1 s (control: 29, 23 and 23 objects before), also no volume.
+    18 of 18 targets up, as 5 fewer copies; 15 minutes: 0 alerts in any state, 0 Discord messages, 0 restarts. Sessions and passwords removed from the PC. The owner `t024-live@example.test` stays (no delete endpoint).
 - [ ] T030 READMEs (shop, shophub, shop-operator, helm-charts, kube-state) via PRs; self-review of all 006 PRs with a findings table; plan.md "Deferred follow-ups"; status Implemented, PR and tag `spec-006-done` after the maintainer's OK
 
 ## Dependencies

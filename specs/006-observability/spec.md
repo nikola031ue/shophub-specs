@@ -299,6 +299,33 @@ request, the database calls and the calls to other services.
 - **SC-014** (retention, FR-021; added 2026-11-30): in CI, with the deployed versions, each of the three stores deletes data
   older than its retention and keeps newer data, with a retention of a few minutes, and on the cluster all three are configured for 1 day. (Mechanism proven in CI, 24 h window not observed live.)
 
+### Validation
+
+Measured on the local cluster and Sepolia (details: tasks.md T007, T015, T020, T024, T028, T029). Final versions: shop 0.5.0,
+ShopHub 0.5.0, operator 0.5.0 (chart 0.6.3), chart `shophub` 0.6.0.
+
+| Criterion | Result | Limit |
+|---|---|---|
+| SC-001 | message 185.0 s after the stop, "resolved" 58.5 s after the return; seen in Discord | 5 min each |
+| SC-002 | messages at most 442 s after the last read, both shops, each on its own channel and the platform's | 10 min |
+| SC-003 | 683 s after a shop's database (Redis) stopped, on the platform's and that shop's channel, 0 on the other shop's; 0 messages on normal creation and deletion | 15 min; 0 |
+| SC-004 | 0 alerts, also none pending, 0 messages in the full 24 h; **no visitors in that time** | 0 |
+| SC-005 | loaded within 1 s of Ready, every panel with data within 20 s; gone 9.8 and 2.5 s after deletion | 5 min |
+| SC-006 | 60 of 60 known requests, bytes, 404s per path and 2 browsers exact within 7 s; orders 2/3/1 the same from all 3 copies. **Visitors behind Docker Desktop share one address** | 100% |
+| SC-007 | 3 of 3 creations and 3 of 3 deletions once, also after a restart. A crash right after the finalizer is stored would lose one (not observed) | 100% |
+| SC-008 | logs of 3 of 3 replaced copies found (operator, ShopHub, shop); database logs found by shop, their copies weren't replaced; access log entry after 1.2 s | 100%; 1 min |
+| SC-009 | 0: sign-in required, `/metrics` closed, ports refused from other namespaces (with controls) | 0 |
+| SC-010 | 0 secrets. Not searched: 55 of 13,526 traces, Tempo's tag values, Grafana's database, images in the repositories, secrets of deleted shops, CI logs; Discord messages only through their alerts (accepted by the maintainer) | 0 |
+| SC-011 | at most 1,320 MiB, 0 restarts in 24 h (2,880 of 2,880 samples). **About 4 h after the window the secret sweep's reads OOM-killed Tempo once** | 2.5 GB; 0 |
+| SC-012 | shop Ready in 23 s, order placed, paid and recognised with 0 monitoring pods | – |
+| SC-013 | 20 of 20 within 33 s, with database calls and shop | 100%; 1 min |
+| SC-014 | deletion proven in CI for all three stores, 1 day confirmed on the cluster in all three. **Not observed live over 24 h** | – |
+
+Not observed live, covered by tests: ShopNotReady's own database check while the operator is down, a shop's log entry that
+leads to its trace. SC-001 was run on operator 0.4.2, SC-002, SC-003, SC-005 and SC-007 on operator 0.5.0 with older charts, the orders of
+SC-006 on shop 0.4.0. Accepted limitations: order references in the access log, one address for all visitors, Grafana
+on all interfaces. Deferred items and the self-review's findings: plan.md "Deferred follow-ups".
+
 ## Assumptions
 
 - **Included although the request doesn't list them**: FR-005's traffic numbers, FR-016's cluster alerts and the

@@ -108,6 +108,33 @@ About 30 tasks. Each phase works without the later ones. Rollout order: research
   189 to 357 MiB, 4 reads by id from 177 to 282 (other load in the same time not excluded). 16 MiB are left of the limits budget (2,368 of 2,384).
 - **No alert on an OOM kill or a pod restart** (maintainer, 2026-12-02): Tempo's OOM kill and restart fired none. No rule looks at restarts or OOM kills; TargetDown needs a target to stay down.
 
+- **ShopHub logs every request at level Information**, with path and query, health checks included: about 8,700 lines an hour without visitors, 226,033 of about 274,500 lines in Loki (39,470 of the others are Tempo's own, raised by the sweep). Nothing secret is in its
+  queries. Found in T028, measured in T029.
+- **Lines that arrive more than an hour behind newer ones of the same stream are refused** by Loki (199 at Alloy's first start); the panel counts them as lost.
+- **A shop's ordinary request writes no log entry**, so the way from a log entry to its trace is proven for shops by tests only.
+
+Accepted limitations (maintainer): order references in the access log's paths; one address for all visitors behind Docker Desktop; Grafana listens on all interfaces of the PC.
+
+### Self-review of the 006 PRs (T030)
+
+Read again on 2026-12-02: the production code and settings of shop #12 and #13, shophub #18 and #19 and shop-operator #16, the templates changed by helm-charts #16 to #21, and
+the values and `bring-up.sh` changes of kube-state #22 to #33. **Not read again**: tests, CI scripts, generated files and CRDs, lock files and the dashboards' JSON.
+No finding blocks the close; none is a security hole or a wrong number.
+
+| # | Severity | Where | Finding | Decision |
+|---|---|---|---|---|
+| R-1 | medium | kube-state `tempo` | No `GOMEMLIMIT`; heavy reading OOM-kills it (seen once) | deferred, above |
+| R-2 | medium | helm-charts `rules.yaml` | No rule for OOM kills or restarts | deferred, above |
+| R-3 | low | helm-charts `rules.yaml` | `TargetDown` leaves out shop-operator, ShopHub, shops, Prometheus and Alertmanager: if only the scraping of one breaks, its panels go empty without a message. Operator, ShopHub and shops being down is covered by other rules; Prometheus or Alertmanager being down alerts nobody (a watchdog is out of scope) | deferred |
+| R-4 | low | shop, ShopHub `Tracing.cs` | The operator's `POST /internal/chain` is traced: 13,152 of the 13,172 traces listed for a day without visitors (99.8%). Leaving it out would cut Tempo's load | deferred; also helps R-1 |
+| R-5 | low | shophub logging | Request logging at Information, see above | deferred, above |
+| R-6 | low | shop-operator `wallet_controller.go` | "Wallet created/deleted" is written after the finalizer's update: a crash in between loses the event (never repeats it) | accepted, in the README |
+| R-7 | low | shop-operator `shop_controller.go` | A dashboard or alert route already made stays if the template is removed or the webhook name becomes empty; both go with the Shop | accepted |
+| R-8 | low | `LineConsole.cs` (both) and Loki's link | A path or query that contains `trace=` and 32 hex digits is logged by ShopHub and gives a wrong link (Grafana takes the first match). Only misleads a maintainer | deferred, gone with R-5 |
+| R-9 | low | `LineConsole.cs` (both) | Only CR and LF are escaped, not other control characters (terminal escapes when reading with `kubectl logs`) | deferred |
+| R-10 | low | kube-state `monitoring` | The sidecar loads labelled ConfigMaps and Alertmanager takes AlertmanagerConfigs from every namespace. Only the operator and maintainers can make them | accepted |
+| R-11 | nit | READMEs | helm-charts called two charts placeholders, shop-operator its shop image; settings of 0.5.0 missing | fixed by T030's PRs |
+
 Open item (cause unknown):
 
 - **3 requests to the high shop never reached Traefik** (2026-12-01, just before 19:57:42 UTC, in the sweep: `/`, `/api/shop`, `/api/items`): no entry in its access log, the next three arrived normally, and
