@@ -234,6 +234,12 @@ Paths are relative to the workspace; repositories are siblings of `shophub-specs
   - **24 h window: from 2026-11-30 15:24:17 UTC to 2026-12-01 15:24:17 UTC.** At its start: 35 containers ready, 0 alerts (also none pending), 23 of 23 targets up, 0 Discord messages, monitoring 1,232 MiB,
     PC 2.03 GB free. Baseline of every container's restarts, pod and Helm revision saved; nothing is merged or deployed and no request is sent to the shops until the end.
 - [ ] T029 Final checks: quickstart Phase 6 (24 hours: SC-004, SC-011; monitoring stopped: SC-012, the maintainer pays; sweep SC-010); every SC recorded with its limits in spec.md "Validation"
+  - **SC-004 and SC-011 hold over the full window** (read-only check 2026-12-01 15:31 UTC, for 2026-11-30 15:24:17 to 2026-12-01 15:24:17 UTC; nothing on the cluster was changed by hand, Helm revisions as at the start):
+    - SC-004: 0 alerts firing and 0 pending at any evaluation, 0 Discord messages sent, 0 failed.
+    - SC-011: monitoring at most 1,320 MiB (2.5 GB is 2,384), 1,137 at the end; no container restarted, was replaced, was not ready at any sample or ran out of memory, in any namespace; 0 targets down.
+    - Samples: 2,880 of 2,880 for the memory sum and for kube-state-metrics, none missing for any other target: the PC didn't sleep.
+    - Highest per container against its limit: Grafana 402 of 512 MiB (266 at the end), Tempo 288 of 448 (160 at the end, up and down between 105 and 206 in three-hour steps), Prometheus 375, Loki 114, Alloy 86.
+    - Limits: an idle stack (Traefik counted 0 requests), so "normal operation" here means no visitors; memory is sampled every 30 s, so a shorter peak isn't seen; readings are the working set, not the limits' sum.
 - [ ] T030 READMEs (shop, shophub, shop-operator, helm-charts, kube-state) via PRs; self-review of all 006 PRs with a findings table; plan.md "Deferred follow-ups"; status Implemented, PR and tag `spec-006-done` after the maintainer's OK
 
 ## Dependencies
