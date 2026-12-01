@@ -247,6 +247,7 @@ Paths are relative to the workspace; repositories are siblings of `shophub-specs
       sign-ins and password reveals were read, with control: 0 matches.
     - **My first run OOM-killed Tempo at 19:48:07 UTC** (reading every trace by id; limit 448 MiB, no GOMEMLIMIT), after the window; it restarted by itself in 1 s, no alert fired, 0 Discord messages.
       Reading 4 traces by id raised it from 177 to 282 MiB, and a search over about one minute from 189 to 357. **Follow-up for the maintainer: a heavy reader can crash Tempo.**
+    - **Accepted by the maintainer with its limits (2026-12-02).** The two follow-ups (Tempo's memory; no alert on an OOM kill or restart) and the open item (3 requests) are in plan.md "Deferred follow-ups".
     - Limits: Grafana's own database and the images in the repositories weren't searched, nor were secrets of shops deleted earlier; Discord messages only through the alerts they're built from; CI logs weren't searched.
 - [ ] T030 READMEs (shop, shophub, shop-operator, helm-charts, kube-state) via PRs; self-review of all 006 PRs with a findings table; plan.md "Deferred follow-ups"; status Implemented, PR and tag `spec-006-done` after the maintainer's OK
 

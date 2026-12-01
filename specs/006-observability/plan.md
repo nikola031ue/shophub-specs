@@ -104,7 +104,14 @@ About 30 tasks. Each phase works without the later ones. Rollout order: research
 
 ## Deferred follow-ups
 
-None yet.
+- **Tempo's memory** (maintainer, 2026-12-02): set `GOMEMLIMIT` or raise the 448 MiB limit. Reading all traces by id OOM-killed it once (2026-12-01 19:48:07 UTC); a search over about one minute took it from
+  189 to 357 MiB, 4 reads by id from 177 to 282 (other load in the same time not excluded). 16 MiB are left of the limits budget (2,368 of 2,384).
+- **No alert on an OOM kill or a pod restart** (maintainer, 2026-12-02): Tempo's OOM kill and restart fired none. No rule looks at restarts or OOM kills; TargetDown needs a target to stay down.
+
+Open item (cause unknown):
+
+- **3 requests to the high shop never reached Traefik** (2026-12-01, just before 19:57:42 UTC, in the sweep: `/`, `/api/shop`, `/api/items`): no entry in its access log, the next three arrived normally, and
+  the same requests worked 24 s later. Curl's error was hidden (`-s` without `-S`), so it can't be told whether the PC, Docker Desktop's port or Traefik failed.
 
 ## Complexity Tracking
 
