@@ -239,7 +239,15 @@ Paths are relative to the workspace; repositories are siblings of `shophub-specs
     - SC-011: monitoring at most 1,320 MiB (2.5 GB is 2,384), 1,137 at the end; no container restarted, was replaced, was not ready at any sample or ran out of memory, in any namespace; 0 targets down.
     - Samples: 2,880 of 2,880 for the memory sum and for kube-state-metrics, none missing for any other target: the PC didn't sleep.
     - Highest per container against its limit: Grafana 402 of 512 MiB (266 at the end), Tempo 288 of 448 (160 at the end, up and down between 105 and 206 in three-hour steps), Prometheus 375, Loki 114, Alloy 86.
-    - Limits: an idle stack (Traefik counted 0 requests), so "normal operation" here means no visitors; memory is sampled every 30 s, so a shorter peak isn't seen; readings are the working set, not the limits' sum.
+    - Limits: no visitors (Traefik counted 0 requests), but not idle: the operator's reports to the shops made about 550 traces an hour and ShopHub logged its health checks (about 8,700 lines an hour); memory is sampled every 30 s, so a shorter peak isn't seen; readings are the working set, not the limits' sum.
+  - **SC-010 sweep** (2026-12-01, both shops existing, 50 known values in 4 forms each, 2 controls per search): git histories and files, PR and release texts, logs, Loki, Prometheus, APIs, YAML, Helm, responses, saved logs.
+    1 match, the same as in T024: the chart's default Alertmanager config in the Helm manifest (0 credential keys in it); 0 other matches. 2 searches lacked a control and were repeated with it
+    (a wrong control of mine; 3 requests that never reached Traefik, cause unknown: curl's error was hidden).
+    - Tempo: a first run read 13,471 of 13,526 whole traces (0 matches, control ok); the other 55 gave no answer and were not read. Its tag values weren't read. After that run only the 4 traces of the
+      sign-ins and password reveals were read, with control: 0 matches.
+    - **My first run OOM-killed Tempo at 19:48:07 UTC** (reading every trace by id; limit 448 MiB, no GOMEMLIMIT), after the window; it restarted by itself in 1 s, no alert fired, 0 Discord messages.
+      Reading 4 traces by id raised it from 177 to 282 MiB, and a search over about one minute from 189 to 357. **Follow-up for the maintainer: a heavy reader can crash Tempo.**
+    - Limits: Grafana's own database and the images in the repositories weren't searched, nor were secrets of shops deleted earlier; Discord messages only through the alerts they're built from; CI logs weren't searched.
 - [ ] T030 READMEs (shop, shophub, shop-operator, helm-charts, kube-state) via PRs; self-review of all 006 PRs with a findings table; plan.md "Deferred follow-ups"; status Implemented, PR and tag `spec-006-done` after the maintainer's OK
 
 ## Dependencies
