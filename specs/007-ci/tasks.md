@@ -156,10 +156,19 @@ one 007 PR. helm-charts gets three PRs (A, B, C) because of the shared versions 
   Then read it back from all five through the API: `PR_TITLE` in 5 of 5.
   - **Done (maintainer's approval for all four)**: each changed from `COMMIT_OR_PR_TITLE` to `PR_TITLE` (message `COMMIT_MESSAGES`), each
     read back with a separate request. All five read `PR_TITLE / COMMIT_MESSAGES`, squash only.
-- [ ] T012 [US2] Once `title / check` has reported on each 007 PR, add it as a required context in kube-state, shop, shophub and
+- [x] T012 [US2] Once `title / check` has reported on each 007 PR, add it as a required context in kube-state, shop, shophub and
   shop-operator (approval each).
   - Run quickstart S2 on a throwaway PR in shop: title `update stuff`, so `title / check` is red and the PR `BLOCKED`. Retitle it
     `test: ...`, so the check passes on the same commit. Close the PR and delete the branch.
+  - **Done (2026-12-02, UTC; maintainer's approval)**: first confirmed on GitHub that all five callers trigger on `pull_request` types
+    `opened, edited, synchronize, reopened`, and that the shared workflow (`workflow_call` only) reads the title from that event. Nothing
+    needed fixing.
+    - `title / check` was added to the required checks of kube-state, shop, shophub and shop-operator, each read back.
+    - **S2 (SC-002)** on shop throwaway #17 (an empty commit on top of `007-ci`, head `507e2b0`): `image`, `lint` and `test` green,
+      `title / check` red ("PR title is not a Conventional Commit: update stuff"), merge state **`BLOCKED`**. The title alone changed to
+      `test: throwaway for the title check (do not merge)`; the head was still `507e2b0`. The check ran again (run 46850892069, same
+      commit, success) and the state turned **`CLEAN`**.
+    - Closed unmerged; `throwaway-007-title` deleted on GitHub and locally, read back.
 
 **Checkpoint**: US2 proven (SC-002).
 
