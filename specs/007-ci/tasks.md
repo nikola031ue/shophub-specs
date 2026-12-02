@@ -7,7 +7,8 @@
 **Standing rules for every task**:
 - Multi-step shell work runs inside `bash -euo pipefail -c '...'` or a script file, and each exit code is recorded. No command whose success
   matters is piped through `tail`, `head` or `grep` without that.
-- Each merge, tag, release and GitHub settings change needs the maintainer's approval, separately. "Show" means stop and wait.
+- Each merge, tag, release and GitHub settings change needs the maintainer's approval, separately.
+- Every caller pins the shared workflows as `@<40-character sha> # vX.Y.Z`, so that Dependabot can read the version (maintainer). "Show" means stop and wait.
 - Throwaway PRs are closed unmerged, and their branches are deleted by exact name.
 - 007 never touches the cluster. Only T001 and T024 (the 006 re-run) do, and they ask first.
 
@@ -110,16 +111,16 @@ one 007 PR. helm-charts gets three PRs (A, B, C) because of the shared versions 
 - [ ] T013 [P] [US3] In `kube-state/.github/workflows/validate.yaml`:
   - Pin its 11 action references (research R5).
   - Add `timeout-minutes` to every job (research R7).
-  - Add job `workflows` calling the shared workflow check at `v1.0.0`'s commit.
+  - Add job `workflows` calling the shared workflow check as `@<sha> # v1.0.0`.
 
   Also add `kube-state/.github/dependabot.yml` (research R6), and write the README's CI section from contracts/ci.md in `kube-state/README.md`.
 - [ ] T014 [P] [US3] In `shop/`, `shophub/` and `shop-operator/` `.github/workflows/ci.yaml`:
   - Add `timeout-minutes` to `lint`, `test` and `release` (research R7).
-  - Add job `workflows` calling the shared check at `v1.0.0`'s commit.
+  - Add job `workflows` calling the shared check as `@<sha> # v1.0.0`.
 
   Also add `.github/dependabot.yml` (research R6) and each `README.md`'s CI section from contracts/ci.md.
 - [ ] T015 [US3] Land helm-charts PR B:
-  - Move `pr-title.yaml` and the `workflows` job in `helm-charts/.github/workflows/` from the local paths to `v1.0.0`'s commit, and write
+  - Move `pr-title.yaml` and the `workflows` job in `helm-charts/.github/workflows/` from the local paths to `@<sha> # v1.0.0`, and write
     the CI section of `helm-charts/README.md` from contracts/ci.md.
   - Merge (approval).
   - Tag `v1.0.1` on the merge commit (approval). The shared workflows are unchanged, so this is only the bot's test version (research R6).
