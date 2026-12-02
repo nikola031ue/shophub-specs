@@ -147,6 +147,14 @@ Open item (cause unknown):
   or the like without `set -o pipefail` (bash), or without checking `$LASTEXITCODE` (PowerShell) before the next step.
   In Claude Code's Bash tool a top-level `set -euo pipefail` has no effect (tested: `set -e; false; echo x` prints x), so the steps run inside
   `bash -euo pipefail -c '...'` or a script file, or are chained with `&&`.
+- **Audit of the 006 steps that relied on a top-level `set -e` or `set -o pipefail`** (2026-12-02, maintainer's request). Three calls:
+  - **Interim (2026-12-01 07:07 UTC) and final (15:31 UTC) window checks**, `python win.py check | tee`, read-only. Their exit codes were never seen (`$?` showed `tee`'s).
+    **Not independently verified**: both reports are complete (every section down to the last line, no traceback), but no exit code, cluster state or GitHub state
+    confirms them, and the window's data is now past Prometheus' one-day retention. SC-004 and SC-011 rest on these two reports.
+  - **Close (2026-12-02 00:59 UTC)**: deleting the misplaced tag, merging PR #7, tagging again. Its guards (the tag's commit, the PR's head) could not have stopped anything.
+    Verified afterwards on GitHub: the deleted tag pointed to PR #7's head `a7ffccf`; PR #7 is merged as `fe816f2` with the same tree (`fb96fb7`); `spec-006-done` points to
+    `fe816f2`; the branch `006-observability` is gone.
+  - `land.sh` sets `set -euo pipefail` inside a script file, where it works (tested), so its merges are not affected. The one hidden failure there came from piping its output (above).
 
 ## Complexity Tracking
 
