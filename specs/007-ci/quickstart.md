@@ -37,7 +37,8 @@ In the other four repositories: `title / check` is green on their own 007 PR, an
 In helm-charts, on a throwaway PR, add a job with `if: false` (so that it never runs or waits for a runner), `runs-on: self-hosted`, a
 step reading `secrets.MADE_UP`, and `uses: actions/checkout@v4`.
 
-Expected: `workflows / check` fails and names three lines, one for each rule. Close the PR and delete the branch.
+Expected: `workflows / check` fails and names the three rule lines, plus actionlint's error on the constant `if: false`, so 4 findings.
+Close the PR and delete the branch.
 
 ## S4 Settings and pins as recorded (SC-002, SC-003, SC-004)
 

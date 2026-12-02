@@ -26,12 +26,22 @@ one 007 PR. helm-charts gets three PRs (A, B, C) because of the shared versions 
 
 ## Phase 1: Setup
 
-- [ ] T001 006 track, in parallel with 007: re-run the SC-004/SC-011 24-hour idle window.
+- [x] T001 006 track, in parallel with 007: re-run the SC-004/SC-011 24-hour idle window.
   - After the maintainer approves the cluster change, create the 2 shops SC-011 requires (one `high`/PostgreSQL, one `standard`/Redis,
     as in 006 T024) through ShopHub's API.
   - When both are Ready and no alert is pending, run `scratchpad/win2.py start` as a script with its exit code recorded. Its files go in
     `scratchpad/t030w/`, so 006's evidence stays untouched.
   - Schedule the final check at start + 24 h (T024). The memory gates apply: 1.5 GB free before starting.
+  - **Done (2026-12-02, UTC)**: `t024-live`'s password was deleted in 006's cleanup and is not reset (maintainer). A new owner
+    `t030-window@example.test` was registered through `POST /api/register` (202, sign-in 204). Its generated password is only in
+    `C:\Git\shophub-workspace\t030-window\` (not in git, not in Temp), to be deleted after T024.
+    - Shops `sjw32pmpn6` ("Window high", high/PostgreSQL) and `sfimfz7p7y` ("Window light", standard/Redis) were Ready after 38 s.
+      Free memory was 2.84 GB before, lowest 2.22, and 2.28 after both were Ready, so the gate passed.
+    - The first start was refused (2 `ShopNotReady` pending, 1 target down from the creation), cleared 45 s later.
+    - **Window started 08:37:56** (`win2.py start`, exit 0). **Free memory was 1.40 GB at that moment, and 1.44 GB a minute later: below the
+      1.5 GB gate**, which had read 2.28 GB right after Ready. Reported to the maintainer.
+    - A read-only memory log runs through the window (`t030w/mem.log`; it alerts if under 0.7 GB for 60 s). Final check scheduled for
+      2026-12-03 09:41 local.
 
 ---
 
@@ -39,10 +49,17 @@ one 007 PR. helm-charts gets three PRs (A, B, C) because of the shared versions 
 
 - [x] T002 Write `helm-charts/.github/workflows/reusable-pr-title.yaml` (`on: workflow_call`, one job `check`, `permissions: {}`, limit 5 min,
   title passed through `env:`) implementing contracts/ci.md "Title rule" (research R2).
-- [ ] T003 [P] Write `helm-charts/.github/workflows/reusable-workflow-check.yaml` (`on: workflow_call`, one job `check`, limit 10 min).
+- [x] T003 [P] Write `helm-charts/.github/workflows/reusable-workflow-check.yaml` (`on: workflow_call`, one job `check`, limit 10 min).
   - It checks out the calling repository with `persist-credentials: false`.
   - It downloads actionlint 1.7.12 and verifies its SHA-256, which is written in the file.
   - It implements contracts/ci.md "Workflow rules" and prints `findings: N` (research R3).
+  - **Done**: actionlint 1.7.12's SHA-256 was taken from the release's checksums file and matches the downloaded file.
+    - Local run of the rules step, with the Windows actionlint 1.7.12, over today's workflows: shop, shophub and shop-operator **0 findings**.
+      helm-charts 10 and kube-state 11, exactly the 21 movable references of research R5, which T004 and T013 pin. actionlint itself found
+      nothing.
+    - A negative fixture produced 10 findings: all 9 planted rule breaks (self-hosted, a runner list, `secrets.MADE_UP`, `toJSON(secrets)`,
+      `secrets: inherit`, `@v4`, a docker tag, `@main`, `@v4` in a composite action), plus actionlint's error on `if: false`. A clean
+      fixture produced 0. Ordinary text such as "No secrets" in a step name is not flagged.
 - [ ] T004 In `helm-charts/.github/workflows/charts.yaml`:
   - Pin its 10 action references to the commits in research R5, after confirming that `v4.4.0` is `11d5960…`, with `# vX.Y.Z` comments.
   - Add `timeout-minutes` to every job (research R7).
@@ -134,7 +151,7 @@ one 007 PR. helm-charts gets three PRs (A, B, C) because of the shared versions 
   `v1.0.1` exists, as S7 needs.
 - [ ] T019 [US3] Run quickstart S3 on a throwaway PR in helm-charts.
   - It adds a job with `if: false`, `runs-on: self-hosted`, a step reading `secrets.MADE_UP` and `uses: actions/checkout@v4`.
-  - Expected: `workflows / check` red, naming 3 lines.
+  - Expected: `workflows / check` red, naming the 3 rule lines plus actionlint's `if: false` error (4 findings).
   - Close the PR and delete the branch.
 
 **Checkpoint**: US3 proven (SC-003, SC-004).
