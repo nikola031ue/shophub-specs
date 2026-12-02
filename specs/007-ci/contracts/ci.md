@@ -13,6 +13,7 @@ The source of truth for jobs, triggers, time limits and required checks. Each re
 | Actions | pinned to a full commit with a `# vX.Y.Z` comment; local `./` actions exempt |
 | *Title check* | `.github/workflows/pr-title.yaml` → job `title` calls `nikola031ue/helm-charts-spec/.github/workflows/reusable-pr-title.yaml@<commit>`; context **`title / check`**; PR events `opened, edited, synchronize, reopened`; limit 5 min |
 | *Workflow check* | job `workflows` in the main workflow calls `.../reusable-workflow-check.yaml@<commit>`; context **`workflows / check`**; every PR; limit 10 min |
+| Time limits | every job that runs steps; a job that calls a reusable workflow can't set one, so the called job's own limit applies |
 | *Shared commit* | the same `<commit>` in all five repositories |
 | *Squash title* | `PR_TITLE` (message `COMMIT_MESSAGES`); merges never set their own title |
 | *Updates* | `.github/dependabot.yml`: `github-actions`, monthly, one group, prefix `ci` with scope; it also moves the shared workflows' pin |

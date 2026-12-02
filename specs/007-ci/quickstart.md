@@ -34,11 +34,13 @@ In the other four repositories: `title / check` is green on their own 007 PR, an
 
 ## S3 The workflow check catches forbidden workflows (SC-003, US3)
 
-In helm-charts, on a throwaway PR, add a job with `if: false` (so that it never runs or waits for a runner), `runs-on: self-hosted`, a
-step reading `secrets.MADE_UP`, and `uses: actions/checkout@v4`.
+In helm-charts, on a throwaway PR, add the workflow file `.github/workflows/throwaway-s3.yaml`. It is triggered only by
+`on: workflow_dispatch`, so it never runs and never waits for a runner. It has `permissions: {}` and one job with `runs-on: self-hosted`,
+a step `uses: actions/checkout@v4`, and a step reading `secrets.MADE_UP`. The file is valid for actionlint and breaks only the 3 project
+rules.
 
-Expected: `workflows / check` fails and names the three rule lines, plus actionlint's error on the constant `if: false`, so 4 findings.
-Close the PR and delete the branch.
+Expected: `workflows / check` fails with **exactly 3 findings**, one per rule, and actionlint reports nothing. This was checked locally
+in T004: 3 findings, 0 from actionlint. Close the PR and delete the branch.
 
 ## S4 Settings and pins as recorded (SC-002, SC-003, SC-004)
 

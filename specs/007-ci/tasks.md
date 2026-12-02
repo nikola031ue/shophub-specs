@@ -60,13 +60,19 @@ one 007 PR. helm-charts gets three PRs (A, B, C) because of the shared versions 
     - A negative fixture produced 10 findings: all 9 planted rule breaks (self-hosted, a runner list, `secrets.MADE_UP`, `toJSON(secrets)`,
       `secrets: inherit`, `@v4`, a docker tag, `@main`, `@v4` in a composite action), plus actionlint's error on `if: false`. A clean
       fixture produced 0. Ordinary text such as "No secrets" in a step name is not flagged.
-- [ ] T004 In `helm-charts/.github/workflows/charts.yaml`:
+- [x] T004 In `helm-charts/.github/workflows/charts.yaml`:
   - Pin its 10 action references to the commits in research R5, after confirming that `v4.4.0` is `11d5960…`, with `# vX.Y.Z` comments.
   - Add `timeout-minutes` to every job (research R7).
   - Add job `workflows` calling `./.github/workflows/reusable-workflow-check.yaml`.
 
   Also add `helm-charts/.github/workflows/pr-title.yaml`, whose job `title` calls `./.github/workflows/reusable-pr-title.yaml` on
   `opened, edited, synchronize, reopened`.
+  - **Done**: `v4` and `v4.4.0` are both commit `11d5960…`, and kind-action `v1.12.0` is `a1b0e39…`. 9 checkout references and 1 kind
+    reference are pinned, each with its version comment.
+    - Time limits: 10 minutes for `layout`, `lint`, `template`, `rbac-drift`, `version`, `install` and `verify-public`, 15 for `publish`.
+      The `workflows` job calls a reusable workflow, so it can't have its own limit; the called job has 10 minutes.
+    - Local run of the shared check over helm-charts' 5 workflow and action files: **0 findings**, actionlint included.
+    - The S3 throwaway file (`on: workflow_dispatch`, valid for actionlint) gave exactly 3 findings locally, one per rule.
 - [ ] T005 Land helm-charts PR A:
   - Open it with title `ci: shared title and workflow checks (spec 007)`, and wait until every check is green, `workflows / check` with
     `findings: 0`.
@@ -150,8 +156,9 @@ one 007 PR. helm-charts gets three PRs (A, B, C) because of the shared versions 
 - [ ] T018 [US3] Land the 007 PRs of kube-state, shop, shophub and shop-operator (approval each). Their `dependabot.yml` files land after
   `v1.0.1` exists, as S7 needs.
 - [ ] T019 [US3] Run quickstart S3 on a throwaway PR in helm-charts.
-  - It adds a job with `if: false`, `runs-on: self-hosted`, a step reading `secrets.MADE_UP` and `uses: actions/checkout@v4`.
-  - Expected: `workflows / check` red, naming the 3 rule lines plus actionlint's `if: false` error (4 findings).
+  - It adds `.github/workflows/throwaway-s3.yaml`, valid for actionlint, as in quickstart S3: `on: workflow_dispatch` (it never runs),
+    one job with `runs-on: self-hosted`, `uses: actions/checkout@v4` and `secrets.MADE_UP`.
+  - Expected: `workflows / check` red with **exactly 3 findings**, one per rule, and none from actionlint.
   - Close the PR and delete the branch.
 
 **Checkpoint**: US3 proven (SC-003, SC-004).
