@@ -196,7 +196,8 @@ repositories.
 - **SC-004**: Every job in the five repositories has a time limit, and every job that runs on a PR is a required check
   (read from GitHub's settings after the change).
 - **SC-005**: A PR's wait for all checks grows by at most 5 minutes in each repository, comparing the median of the last
-  5 runs on `main` before the change with the median after.
+  5 successful PR runs before the change with the median after. (Corrected while planning: the draft said runs on `main`, which
+  don't include the new image build. Baseline in research R9.)
 - **SC-006**: After the change, one image release and one chart publish succeed with `GITHUB_TOKEN` only, and both are
   pullable anonymously. This needs the maintainer's approval for the version bumps and tags.
 - **SC-007**: The maintainer's routine stays the same: no new manual step per PR, and at most 5 update PRs a month across
