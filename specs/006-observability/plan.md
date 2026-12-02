@@ -140,6 +140,14 @@ Open item (cause unknown):
 - **3 requests to the high shop never reached Traefik** (2026-12-01, just before 19:57:42 UTC, in the sweep: `/`, `/api/shop`, `/api/items`): no entry in its access log, the next three arrived normally, and
   the same requests worked 24 s later. Curl's error was hidden (`-s` without `-S`), so it can't be told whether the PC, Docker Desktop's port or Traefik failed.
 
+### Retrospective notes
+
+- **A hidden failure must stop the next step** (standing rule, maintainer, 2026-12-02). At the close, the merge helper's output was piped through `tail`: its refusal (the spec repo has no
+  CI checks) was hidden and `spec-006-done` was pushed on the unmerged commit for about two minutes. From now on no command whose success matters is piped through `tail`, `head`, `grep`
+  or the like without `set -o pipefail` (bash), or without checking `$LASTEXITCODE` (PowerShell) before the next step.
+  In Claude Code's Bash tool a top-level `set -euo pipefail` has no effect (tested: `set -e; false; echo x` prints x), so the steps run inside
+  `bash -euo pipefail -c '...'` or a script file, or are chained with `&&`.
+
 ## Complexity Tracking
 
 | Item | Why Needed | Simpler Alternative Rejected Because |
