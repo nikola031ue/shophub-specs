@@ -34,8 +34,8 @@ Gaps found:
 
 1. **The container image is built only when a release is tagged.** A broken image recipe passes every PR and shows up only
    at release time, after the merge.
-2. **Nothing checks Conventional Commits** (Requirement 5.1, Principle II). With the current squash setting, a PR with one
-   commit lands with that commit's title, and a PR with more commits lands with the PR's title.
+2. **Nothing checks Conventional Commits** (Requirement 5.1, Principle II). With the current squash setting ("commit or PR
+   title"), a PR with one commit lands with that commit's title, and a PR with more commits lands with the PR's title.
 3. **helm-charts and kube-state use third-party actions by movable version tags** (21 references), while the three
    application repositories pin every action to a commit.
 4. **No job has a time limit.** A hung job runs until GitHub's 6-hour cap.
@@ -70,23 +70,26 @@ check turns red and merging is blocked. Close the PR without merging.
 
 ### User Story 2 - Every commit on `main` follows Conventional Commits (Priority: P2)
 
-In all five repositories, a PR whose title on `main` wouldn't be a Conventional Commit can't be merged. The check
-looks at the title that will actually land.
+In all five repositories, a squash merge always lands with the PR's title (a repository setting), and a PR whose title
+isn't a Conventional Commit can't be merged. The check is one shared workflow, written once and called by all five
+repositories.
 
 **Why this priority**: Requirement 5.1 and Principle II demand it, and today it holds only because the maintainer
-and Claude are careful.
+and Claude are careful. When the PR title is always what lands, the check needs no special cases.
 
 **Independent Test**: open a throwaway PR titled "update stuff". The required check fails. Change the title to
 `docs: ...` and the check passes without a new commit.
 
 **Acceptance Scenarios**:
 
-1. **Given** a PR with several commits and a title that isn't conventional, **When** its checks run, **Then** a required
-   check fails and names the title.
-2. **Given** a PR with one commit whose message isn't conventional, **When** its checks run, **Then** the check fails,
-   even if the PR's title is conventional, because that commit's title is what lands.
+1. **Given** the squash setting in each of the five repositories, **When** it is read after the change, **Then** the
+   commit title on `main` is the PR's title in all five.
+2. **Given** a PR whose title isn't conventional, **When** its checks run, **Then** a required check fails and names the
+   title. The commits' own messages are not checked.
 3. **Given** a fixed title, **When** the PR is edited, **Then** the check runs again and passes with no new commit.
 4. **Given** GitHub's default title for a revert (`Revert "feat: ..."`), **When** the check runs, **Then** it passes.
+5. **Given** the five repositories, **When** their workflows are read, **Then** each one calls the same shared check at the
+   same pinned version, and none has a copy of its own.
 
 ---
 
@@ -127,6 +130,10 @@ repositories.
   because an existing version is refused, not overwritten.
 - **Image build slower than the tests**: it runs alongside them, so the PR's wait grows only by the difference (SC-005).
 - **The shophub-specs repository**: has no CI and stays without it (Assumptions).
+- **A merge that sets its own commit title**: it would get around the check. Merges keep GitHub's default title, which
+  after FR-004a is the PR's title.
+- **The shared check changes**: callers keep their pinned version until a PR moves them to the new one, so a change
+  never reaches all five repositories unreviewed.
 
 ## Requirements *(mandatory)*
 
@@ -138,9 +145,15 @@ repositories.
   version refused, a Semantic Versioning tag on GHCR, `GITHUB_TOKEN` only.
 - **FR-003**: Chart publishing MUST stay as it is: on a merge to `main`, only versions not yet published, never
   overwriting, each version anonymously pullable afterwards.
-- **FR-004**: In all five repositories, a required check MUST fail when the title that will land on `main` isn't a
-  Conventional Commit. That is the PR's title, or the commit's title when the PR has exactly one commit. The allowed types
-  are listed in one place. GitHub's default revert title MUST pass. The check MUST run again when the PR's title is edited.
+- **FR-004**: In all five repositories, a required check MUST fail when the PR's title isn't a Conventional Commit. It
+  checks only the PR's title. The allowed types are listed in one place. GitHub's default revert title MUST pass. The
+  check MUST run again when the PR's title is edited.
+- **FR-004a**: All five repositories MUST be set so that a squash merge's commit title is the PR's title. Each
+  repository's setting is changed only after the maintainer approves that change (FR-014). Merges MUST NOT override the
+  title.
+- **FR-004b**: The check MUST exist once, as a single reusable workflow that all five repositories call at the same
+  pinned version. If that turns out to be impossible, the check MUST be shown live (failing, then passing) in every
+  repository instead of one.
 - **FR-005**: Every third-party action in the five repositories MUST be referenced by a full commit, with its version
   in a comment. Actions inside the repository are exempt.
 - **FR-006**: Pinned actions MUST get update proposals at most once a month, grouped into at most one PR per repository,
@@ -164,7 +177,8 @@ repositories.
 ### Key Entities
 
 - **Required check**: a named CI job whose success GitHub demands before a merge, per repository.
-- **Landing title**: the first line of the commit that a squash merge writes on `main`.
+- **Landing title**: the first line of the commit that a squash merge writes on `main`. After FR-004a it is always the PR's title.
+- **Shared check**: the one reusable workflow that holds the title check, called by all five repositories.
 - **Pinned action**: a third-party action referenced by its full commit, with the version as a comment.
 
 ## Success Criteria *(mandatory)*
@@ -173,8 +187,10 @@ repositories.
 
 - **SC-001**: In each of the 3 application repositories, a throwaway PR with a broken image recipe is blocked from
   merging (3 of 3), and is closed unmerged.
-- **SC-002**: A throwaway PR with a non-conventional landing title is blocked in at least one repository, and passes
-  after only its title is fixed. The other repositories run the same check, unchanged.
+- **SC-002**: A throwaway PR with a non-conventional title is blocked in at least one repository, and passes after only
+  its title is fixed. Each of the other four reports the same shared check, at the same version, green on a real PR. If
+  the check can't be shared (FR-004b), it is shown blocked and then passing in all five. In all five, the squash setting
+  reads "PR title".
 - **SC-003**: 0 third-party actions not pinned to a commit, and 0 workflows with a non-GitHub runner, a secret other than
   `GITHUB_TOKEN` or a cluster credential, across the five repositories. Counted by the FR-008 check on `main`.
 - **SC-004**: Every job in the five repositories has a time limit, and every job that runs on a PR is a required check
@@ -204,3 +220,13 @@ repositories.
 - The update proposals use GitHub's own update bot, which needs no secret.
 - Required checks are changed through GitHub's settings, with approval each time (FR-014), while the PR that adds the
   job is open, so that the job has reported once.
+
+## Clarifications
+
+### Session 2026-12-02
+
+- Q: How should Conventional Commits be checked? → A: set "squash merge commit title = PR title" in all 5 repositories
+  (asking before each settings change), and check only the PR title, with no single-commit special case (FR-004, FR-004a).
+- Q: One check or five copies? → A: a single reusable workflow called by all 5 repositories. If that isn't possible, the
+  check is shown live in every repository (FR-004b, SC-002).
+- Everything else in the draft was approved as written.
