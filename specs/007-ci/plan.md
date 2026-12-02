@@ -109,6 +109,31 @@ Maintainer's additions (2026-12-02):
 - **The update bot moves the shared workflows' pin in every caller.** The shared workflows get SemVer tags in helm-charts-spec (each
   approved), and the move from `v1.0.0` to `v1.0.1` is confirmed live in all five (research R6, quickstart S7).
 
+## Self-review (T025)
+
+Read again on 2026-12-02: the final workflow files, the two shared workflows (`v1.0.1`), and the `dependabot.yml` and README changes of
+helm-charts #24 to #29, kube-state #36 to #39, shop #15 to #21, shophub #21 to #26 and shop-operator #18 to #23. No finding is a security hole
+or a wrong result.
+
+| # | Finding | Decision |
+|---|---|---|
+| F-1 | **Process**: the maintainer merged kube-state #37, shop-operator #20 and helm-charts #27 **by hand, outside the process**: without Claude's pre-merge check of the shared pin, and without a read-back. Their checks were green. #37 and #20 didn't move the shared pin; the later bot PRs kube-state #39 and shop-operator #22 did. The maintainer also used "Update branch" on shop-operator #21, and merged shop-operator #23 at 12:25 UTC, after Claude's script had been stopped for low memory; its checks were green | recorded (maintainer) |
+| F-2 | kube-state `e2e` ("Logs and exact traffic"): the port-forward to Prometheus is used after a fixed `sleep 2`, and an empty answer counts as "no data". It failed once on #38 (all 60 queries empty) and passed on the re-run | **deferred**: wait until Prometheus answers, fail loudly on a failed connection |
+| F-3 | The shared workflow check reads workflows line by line (`grep`). It misses flow-style YAML (`{uses: …}`) and `secrets` outside a one-line `${{ }}`; a `runs-on` block list is flagged (the safe side) | accepted (low) |
+| F-4 | The title check also runs when only the PR body is edited (`edited`); a 4-second run | accepted |
+| F-5 | actionlint is downloaded from its GitHub release on every run (checksum pinned); a GitHub outage fails the check | accepted |
+| F-6 | The bot moved actions across major versions (checkout v7, docker actions v7/v4, setup-go v7, kind-action v1.15.2). All CI and both proof releases ran with them | accepted |
+| F-7 | `image` limit set from its runs: medians 49 s, 48 s and 133 s give 10 min (rule R7) | done (shop #21, shophub #26, shop-operator #23) |
+| F-8 | Shared-workflow tags in helm-charts are made by hand after approval. A change is tested by the `-local` jobs on its own PR first | accepted |
+| F-9 | Claude's slips, all caught before any wrong state: script output piped through `grep` (twice); a wrong check that called the shop deletion "NOT clean" (the read-back was clean); escaping errors in generated scripts | recorded |
+
+## Deferred follow-ups
+
+- kube-state `e2e` port-forward to Prometheus (F-2).
+- shophub-specs has no CI (out of scope: the request named five repositories). The 006 hidden failure is covered by the standing rule.
+- Image scanning, signing, SBOMs, provenance and multi-architecture images (out of scope).
+- A structural (YAML-parsing) workflow check instead of line-based rules (F-3).
+
 ## Complexity Tracking
 
 | Item | Why Needed | Simpler Alternative Rejected Because |

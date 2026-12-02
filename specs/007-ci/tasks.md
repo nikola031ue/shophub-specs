@@ -239,10 +239,13 @@ one 007 PR. helm-charts gets three PRs (A, B, C) because of the shared versions 
     - shophub #21 → `9cab7e0`
     - shop-operator #18 → `dabb52d`
     The cluster was not touched.
-- [ ] T019 [US3] Run quickstart S3 on a throwaway PR in helm-charts.
+- [x] T019 [US3] Run quickstart S3 on a throwaway PR in helm-charts.
   - It adds `.github/workflows/throwaway-s3.yaml`, valid for actionlint, as in quickstart S3: `on: workflow_dispatch` (it never runs),
     one job with `runs-on: self-hosted`, `uses: actions/checkout@v4` and `secrets.MADE_UP`.
   - Expected: `workflows / check` red with **exactly 3 findings**, one per rule, and none from actionlint.
+  - **Done**: helm-charts #28 (head `b65bfa5`). `workflows / check` (`v1.0.1`) and `workflows-local / check` each gave exactly 3:
+    `runs-on … self-hosted` (line 6), `actions/checkout@v4` (line 8), `secrets.MADE_UP` (line 9). Merge state `BLOCKED`. Closed
+    unmerged; branch deleted on GitHub and locally, read back.
   - Close the PR and delete the branch.
 
 **Checkpoint**: US3 proven (SC-003, SC-004).
@@ -251,9 +254,10 @@ one 007 PR. helm-charts gets three PRs (A, B, C) because of the shared versions 
 
 ## Phase 6: Polish and close
 
-- [ ] T020 Land helm-charts PR C: `helm-charts/.github/dependabot.yml` (research R6), after `v1.0.1`, with the same
+- [x] T020 Land helm-charts PR C: `helm-charts/.github/dependabot.yml` (research R6), after `v1.0.1`, with the same
   `commit-message: prefix: ci, include: scope` as the other four. Merge (approval).
-- [ ] T021 Quickstart S7: in each of the five repositories, the bot opens a `ci(deps): ...` PR moving both shared workflows from `v1.0.0`'s
+  - **Done**: helm-charts #26 (with the cooldown exclusion) merged as `5095886`, main's CI green.
+- [x] T021 Quickstart S7: in each of the five repositories, the bot opens a `ci(deps): ...` PR moving both shared workflows from `v1.0.0`'s
   commit to `v1.0.1`'s, and every required check passes on it. Merge each (approval). If a repository gets none, report it and stop. The pin is
   never moved by hand.
   - **A bot PR counts as a success only if `title / check` is green on it** (maintainer).
@@ -275,10 +279,24 @@ one 007 PR. helm-charts gets three PRs (A, B, C) because of the shared versions 
     shophub #24, shop-operator #21. The same lines are in helm-charts PR C (#26; its merge needs approval).
     - Then the bot refreshes its four PRs. If each now moves `v1.0.0` → `v1.0.1` with every check green, they are merged one at a time
       (approved). If the bot doesn't include the pin, stop and show its log.
-- [ ] T022 Run quickstart S4 (settings, contexts, pins and time limits read back from all five; the same shared commit everywhere;
+  - **Done, 5 of 5**: the cooldown PRs kube-state #38, shop #19, shophub #24 and shop-operator #21 were merged on green.
+    - kube-state #38's `e2e` failed once (plan.md F-2), passed on its one approved re-run, and passed again after a branch update.
+    - The bot then moved `v1.0.0` → `v1.0.1`, with every check green including `title / check`:
+      - shop #20 → `4fc39c8`, shophub #25 → `212d602`, shop-operator #22 → `62d2382` and kube-state #39 → `d265b73`, each
+        merged by Claude and read back (2 workflow files on `main` pin `v1.0.1`), main's CI green;
+      - helm-charts #27 → `d63e30d`, merged by the maintainer by hand (plan.md F-1), main's CI green.
+    - Earlier bot PRs without the pin: kube-state #37 and shop-operator #20, merged by the maintainer by hand. shop #18 and
+      shophub #23 were closed by the bot when it replaced them.
+- [x] T022 Run quickstart S4 (settings, contexts, pins and time limits read back from all five; the same shared commit everywhere;
   `workflows / check` green on `main`) and S5 (median of the last 5 successful PR runs per repository against research R9, at most 5 minutes
   more). Set `image`'s final time limit from its runs (research R7) if it differs from 15.
-- [ ] T024 006 track: at start + 24 h (2026-12-03T08:37:56Z, before Prometheus drops the window's first block), run
+  - **Done**: final read-back **PASS** in 5 of 5: squash `PR_TITLE`, contexts as the contract, strict/linear/admins/0 approvals, every
+    `uses` pinned, every step job with a limit, `workflows / check` green on `main`, one shared commit everywhere (`f16186e`, `v1.0.1`).
+    - PR wait (median of the last 5 successful PR runs): helm-charts 2.6, kube-state 12.3, shop 1.8, shophub 2.0, shop-operator 4.2 min,
+      at most +1.8 against research R9.
+    - `image` limit 15 → 10 min (medians 49 s, 48 s, 133 s): shop #21, shophub #26 and shop-operator #23 (the last merged by the
+      maintainer, F-1), main's CI green in each.
+- [x] T024 006 track (**closed without the final check**, maintainer's decision): at start + 24 h (2026-12-03T08:37:56Z, before Prometheus drops the window's first block), run
   `bash -euo pipefail C:/Git/shophub-workspace/t030-window/window/final-window.sh`. The maintainer can run it too; it is scheduled in this
   session for 2026-12-03 09:41 local.
   - It runs 006's `win2.py check` report and then `final.py`'s verdict, and writes `window-final.txt` with both exit codes. Exit 0 =
@@ -289,15 +307,26 @@ one 007 PR. helm-charts gets three PRs (A, B, C) because of the shared versions 
     - a dry run on the first 0.19 h: VALID;
     - a control over the R-3 test: INVALID (alerts, 4 messages, missing samples);
     - a control over 12-01 19:00 onward: INVALID (Tempo's restart and its OOM kill).
+  - **Closed (maintainer, 2026-12-02)**: the window was stopped after 2.22 h to finish the project the same day, and the final check was
+    not run.
+    - Partial result, both exit codes 0: 0 alerts, 0 messages, max 1,274 MiB, 0 restarts, 0 OOM kills, 266 of 266 samples.
+    - Recorded with the leftover account as an accepted known limitation in 006 plan.md (shophub-specs #10, `bfefc3e`).
+    - Both shops were deleted through ShopHub and read back as gone. `C:\Git\shophub-workspace\t030-window\` was deleted
+      afterwards. The freeze is lifted.
   - Write the result and the exit code into `specs/006-observability/plan.md` "Retrospective notes", as the verified replacement for the
     unverified window checks, through its own PR (merge approval).
   - Delete the 2 shops from T001 (approval).
-- [ ] T023 Quickstart S6, **only after T024's final check is VALID and after the bot PRs of T021 are merged** (maintainer), so the
+- [x] T023 Quickstart S6, **only after T024's final check is VALID and after the bot PRs of T021 are merged** (maintainer), so the
   releases prove the release path with the new action versions. Each step after approval:
   - Tag `shop` `v0.5.1` on its `main`.
   - Bump `helm-charts/charts/shophub-discord/Chart.yaml` to `0.3.1` and merge it.
   - Check that both pull anonymously. kube-state is not changed.
-- [ ] T025 Self-review of all 007 PRs, recorded in `specs/007-ci/plan.md`.
+  - **Done** (after the bot merges; the window was stopped, so the freeze no longer applied):
+    - chart `shophub-discord` 0.3.1: helm-charts #29 → `4af0788`, `publish` pushed it, `verify-public` green, anonymous `helm show chart`
+      OK;
+    - image: tag `shop` `v0.5.1` on `fd39e3a` (read back), its run's `release` job green, anonymous manifest of `shop:0.5.1` HTTP 200.
+    - kube-state not changed; nothing deployed.
+- [x] T025 Self-review of all 007 PRs, recorded in `specs/007-ci/plan.md`.
   - Tick the tasks and add a "Validation" table (SC-001 to SC-008) to `specs/007-ci/spec.md`, then set its status to Implemented.
   - Open `007-ci` → `main` in shophub-specs, merge (approval), and tag `spec-007-done` on the merge commit (approval).
 

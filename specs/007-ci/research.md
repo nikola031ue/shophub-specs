@@ -108,6 +108,8 @@ checkout v6 as in the application repositories, come later as update PRs.
     look as if the bot did it.
 - Version updates run from the file alone in public repositories, so no secret and no token are needed. A bot's PR gets a read-only token,
   which is enough because no PR job publishes.
+- **Cooldown** (found in T021): Dependabot holds back versions younger than 3 days by default. `cooldown: default-days: 3` with
+  `exclude: ["nikola031ue/helm-charts-spec/*"]` keeps that for third-party actions and lets the shared workflows through at once.
 - **Out of scope**: updates for NuGet, npm, Go modules and base images.
 
 ## R7 Time limits (FR-007)
@@ -117,8 +119,8 @@ durations vary). Medians of the last 5 successful PR runs:
 
 | Repository | Job: median, so limit |
 |---|---|
-| shop, shophub | `lint` 0.7 to 0.8, so 10; `test` 1.6 to 1.9, so 10; `release` 15; `image` 15 at first, set after 5 runs |
-| shop-operator | `lint` 1.1, so 10; `test` 2.3, so 10; `release` 15; `image` as above |
+| shop, shophub | `lint` 0.7 to 0.8, so 10; `test` 1.6 to 1.9, so 10; `release` 15; `image` 15 at first, then 10 (medians 49 s and 48 s, T022) |
+| shop-operator | `lint` 1.1, so 10; `test` 2.3, so 10; `release` 15; `image` 10 (median 133 s) |
 | helm-charts | `install` 2.7, so 10; `layout`, `lint`, `template`, `rbac-drift`, `version` at most 0.8, so 10; `publish` 15; `verify-public` 10 |
 | kube-state | `e2e` 11.8, so 25; `retention` (Loki 9.4, Prometheus 5.0, Tempo 5.2), so 20 for all three; all others at most 0.6, so 10 |
 | shared | `title / check` 5; `workflows / check` 10 |

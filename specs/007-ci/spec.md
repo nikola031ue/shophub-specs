@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-02
 
-**Status**: Draft
+**Status**: Implemented (2026-12-02, maintainer's OK; results and limits in "Validation")
 
 **Input**: User description: "Start spec 007 (CI): GitHub Actions CI across the five repos (build, test, lint, image + chart
 publish to GHCR using GITHUB_TOKEN), keep it minimal for a solo developer, max ~25 tasks, and no CI job may deploy to or
@@ -204,6 +204,30 @@ repositories.
   the five repositories.
 - **SC-008**: The local cluster is never used. No bring-up, no `kubectl` against it and no live check belong to this
   feature.
+
+## Validation
+
+Measured on GitHub on 2026-12-02 (tasks.md T009 to T023).
+
+| SC | Result | Target |
+|---|---|---|
+| SC-001 | Throwaways shop #16, shophub #22 and shop-operator #19 (broken `Dockerfile`): `image` red, merge **BLOCKED**, nothing published | 3 of 3 |
+| SC-002 | shop #17: `update stuff` **BLOCKED**; after only the title changed, the check passed on the same commit. All five call the one shared check at one commit (now `v1.0.1`, `f16186e`); squash title `PR_TITLE` in 5 of 5 | as specified |
+| SC-003 | `workflows / check` gave `findings: 0` on the five 007 PRs and is green on every `main`. Throwaway helm-charts #28 (self-hosted runner, `@v4`, made-up secret) gave **exactly 3 findings** | 0 findings; 3 on the throwaway |
+| SC-004 | Every job that runs steps has a time limit, and every job that runs on a PR is a required check (read back in T022). Jobs that call a reusable workflow can't set a limit; the called job has its own | all |
+| SC-005 | Median PR wait, before → after: helm-charts 2.7 → 2.6, kube-state 11.8 → 12.3, shop 1.9 → 1.8, shophub 2.0 → 2.0, shop-operator 2.4 → 4.2 min (+1.8) | at most +5 min |
+| SC-006 | Image `shop` 0.5.1 (tag `v0.5.1` on `fd39e3a`, `release` green, anonymous manifest HTTP 200) and chart `shophub-discord` 0.3.1 (`publish` and `verify-public` green, anonymous `helm show chart`), both after the bot's action updates | 1 image, 1 chart |
+| SC-007 | No new manual step per PR. The bot opens one grouped PR per repository a month; 9 bot PRs on the setup day, because every change to `dependabot.yml` starts a run | at most 5 a month in normal use |
+| SC-008 | 007 never used the cluster. The 006 window re-run was a separate, approved track | 0 |
+
+**S7 / FR-006** (the bot moves the shared workflows' pin): `v1.0.0` → `v1.0.1` in **5 of 5**, with `title / check` green on each: helm-charts #27,
+shop #20, shophub #25, shop-operator #22 and kube-state #39. The first attempt was held back by the bot's 3-day cooldown ("Days since release:
+0"). Excluding `nikola031ue/helm-charts-spec/*` from the cooldown fixed it; third-party actions keep 3 days.
+
+**Limits**:
+- kube-state's e2e failed once (flaky, plan.md F-2).
+- The workflow check reads workflows line by line (F-3).
+- Three bot PRs and one 007 PR were merged by the maintainer by hand (F-1).
 
 ## Assumptions
 

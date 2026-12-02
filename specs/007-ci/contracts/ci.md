@@ -16,7 +16,7 @@ The source of truth for jobs, triggers, time limits and required checks. Each re
 | Time limits | every job that runs steps; a job that calls a reusable workflow can't set one, so the called job's own limit applies |
 | *Shared commit* | the same `<commit>` in all five repositories |
 | *Squash title* | `PR_TITLE` (message `COMMIT_MESSAGES`); merges never set their own title |
-| *Updates* | `.github/dependabot.yml`: `github-actions`, monthly, one group, prefix `ci` with scope; it also moves the shared workflows' pin |
+| *Updates* | `.github/dependabot.yml`: `github-actions`, monthly, one group, prefix `ci` with scope, cooldown 3 days except `nikola031ue/helm-charts-spec/*`; it also moves the shared workflows' pin |
 | *Shared versions* | SemVer tags `vX.Y.Z` in helm-charts-spec, each approved; callers pin the tag's commit with a `# vX.Y.Z` comment |
 | Protection (unchanged) | required checks strict, linear history, administrators included, 0 approvals (D-1), squash only, branches deleted after merge |
 
@@ -44,9 +44,9 @@ Each of these fails the check, with `file:line`:
 |---|---|---|---|---|
 | shop, shophub | `ci.yaml` | `lint` (PR, main) | *10* | yes |
 | | | `test` (PR, main) | *10* | yes |
-| | | *`image` (PR)* | *15, then set from 5 runs* | *yes* |
+| | | *`image` (PR)* | *10* (medians 49 s, 48 s) | *yes* |
 | | | `release` (tag `vX.Y.Z` on `main`) | *15* | – |
-| shop-operator | `ci.yaml` | `lint`, `test`, *`image`*, `release` as above | *10, 10, 15, 15* | `lint`, `test`, *`image`* |
+| shop-operator | `ci.yaml` | `lint`, `test`, *`image`*, `release` as above | *10, 10, 10, 15* | `lint`, `test`, *`image`* |
 | helm-charts | `charts.yaml` | `layout`, `lint`, `template`, `version`, `install` (PR; `version` and `install` PR only) | *10 each* | yes |
 | | | `rbac-drift` (PR, main) | *10* | *yes* |
 | | | `publish` (main), `verify-public` (after `publish`) | *15*, *10* | – |
