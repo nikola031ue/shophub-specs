@@ -196,7 +196,7 @@ one 007 PR. helm-charts gets three PRs (A, B, C) because of the shared versions 
   Also add `.github/dependabot.yml` (research R6) and each `README.md`'s CI section from contracts/ci.md.
   - **Done**: shop `bf12a54`, shophub `25ca5d9`, shop-operator `b86372d`, read back from GitHub. Limits 10/10/15, job `workflows`,
     `dependabot.yml` (checked in each commit), and a new README section "CI". Local workflow check: 0 findings in each.
-- [ ] T015 [US3] Land helm-charts PR B (**opened; merge and tag wait for approval**):
+- [x] T015 [US3] Land helm-charts PR B:
   - Move `pr-title.yaml` and the `workflows` job in `helm-charts/.github/workflows/` from the local paths to `@<sha> # v1.0.0`, and write
     the CI section of `helm-charts/README.md` from contracts/ci.md.
   - Merge (approval).
@@ -205,12 +205,25 @@ one 007 PR. helm-charts gets three PRs (A, B, C) because of the shared versions 
     the branch's own copy of the shared workflows, so a change to them is tested on its own PR before it is tagged. They are not
     required.
   - **Opened**: branch `007-ci-b` from `main` `e09620a`, commit `c186150`, PR #25 (head read back). Local workflow check: 0 findings.
-- [ ] T016 [US3] Quickstart S0: collect `workflows / check` on helm-charts PR B and on the 007 PRs of kube-state, shop, shophub and
+  - **Done (maintainer's conditional pre-approval; condition met in T016)**:
+    - Merged as `f16186e` "ci: pin the shared workflows to v1.0.0 (spec 007) (#25)". Main's CI was green; `workflows-local` was
+      skipped on the push to `main`, as designed.
+    - The shared workflows are byte-identical to `v1.0.0`. Annotated tag **`v1.0.1` → `f16186e2586be5ee546bf45336d4ac676620cccf`**,
+      read back from GitHub.
+- [x] T016 [US3] Quickstart S0: collect `workflows / check` on helm-charts PR B and on the 007 PRs of kube-state, shop, shophub and
   shop-operator (`findings: N`, conclusion, run link). **Show the five results to the maintainer and wait.** If any N > 0, fix it in that
   repository's PR first.
-- [ ] T017 [US3] After the maintainer's OK on S0:
+  - **Result (2026-12-02; each on the PR's current head, every other check green, every PR `CLEAN`)**:
+    - helm-charts #25 `c186150`: 5 files, **findings: 0**, success ([run 46852058290](https://github.com/nikola031ue/helm-charts-spec/actions/runs/46852058290/job/143359014995))
+    - kube-state #36 `535dc17`: 3 files, **findings: 0**, success ([run 46851875168](https://github.com/nikola031ue/kube-state-spec/actions/runs/46851875168/job/143358373246))
+    - shop #15 `bf12a54`: 2 files, **findings: 0**, success ([run 46851897137](https://github.com/nikola031ue/shop-spec/actions/runs/46851897137/job/143358451500))
+    - shophub #21 `25ca5d9`: 2 files, **findings: 0**, success ([run 46851906619](https://github.com/nikola031ue/shophub-spec/actions/runs/46851906619/job/143358484033))
+    - shop-operator #18 `b86372d`: 2 files, **findings: 0**, success ([run 46851922038](https://github.com/nikola031ue/shop-operator-spec/actions/runs/46851922038/job/143358540645))
+- [ ] T017 [US3] After the maintainer's OK on S0 (**first part done; `retention` waits for approval**):
   - Add `workflows / check` as a required context in all five repositories (approval each).
   - Add `retention (loki)`, `retention (prometheus)` and `retention (tempo)` in kube-state (approval).
+  - **`workflows / check` done** (maintainer's conditional pre-approval, condition met): added in helm-charts, kube-state, shop, shophub and
+    shop-operator, each read back. The three `retention` contexts were not part of that approval and are not added yet.
 - [ ] T018 [US3] Land the 007 PRs of kube-state, shop, shophub and shop-operator (approval each). Their `dependabot.yml` files land after
   `v1.0.1` exists, as S7 needs.
 - [ ] T019 [US3] Run quickstart S3 on a throwaway PR in helm-charts.
