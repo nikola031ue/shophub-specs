@@ -270,6 +270,11 @@ one 007 PR. helm-charts gets three PRs (A, B, C) because of the shared versions 
       (cooldown days 3) … All versions are in cooldown period, returning current version 1.0.0". The bot reads the version from the tag,
       but a 3-day cooldown holds back versions younger than 3 days; `v1.0.1` was tagged at 09:46 UTC. No bot PR is merged; the next
       step is the maintainer's decision.
+  - **Maintainer's decision (option 1)**: every `dependabot.yml` gets `cooldown: default-days: 3, exclude: ["nikola031ue/helm-charts-spec/*"]`,
+    so third-party actions keep 3 days and the shared workflows have none. One PR each, merged on green: kube-state #38, shop #19,
+    shophub #24, shop-operator #21. The same lines are in helm-charts PR C (#26; its merge needs approval).
+    - Then the bot refreshes its four PRs. If each now moves `v1.0.0` → `v1.0.1` with every check green, they are merged one at a time
+      (approved). If the bot doesn't include the pin, stop and show its log.
 - [ ] T022 Run quickstart S4 (settings, contexts, pins and time limits read back from all five; the same shared commit everywhere;
   `workflows / check` green on `main`) and S5 (median of the last 5 successful PR runs per repository against research R9, at most 5 minutes
   more). Set `image`'s final time limit from its runs (research R7) if it differs from 15.
@@ -287,7 +292,8 @@ one 007 PR. helm-charts gets three PRs (A, B, C) because of the shared versions 
   - Write the result and the exit code into `specs/006-observability/plan.md` "Retrospective notes", as the verified replacement for the
     unverified window checks, through its own PR (merge approval).
   - Delete the 2 shops from T001 (approval).
-- [ ] T023 Quickstart S6, **only after T024's final check is VALID** (freeze, maintainer), each step after approval:
+- [ ] T023 Quickstart S6, **only after T024's final check is VALID and after the bot PRs of T021 are merged** (maintainer), so the
+  releases prove the release path with the new action versions. Each step after approval:
   - Tag `shop` `v0.5.1` on its `main`.
   - Bump `helm-charts/charts/shophub-discord/Chart.yaml` to `0.3.1` and merge it.
   - Check that both pull anonymously. kube-state is not changed.
