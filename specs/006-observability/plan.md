@@ -145,6 +145,8 @@ Open item (cause unknown):
 - **A hidden failure must stop the next step** (standing rule, maintainer, 2026-12-02). At the close, the merge helper's output was piped through `tail`: its refusal (the spec repo has no
   CI checks) was hidden and `spec-006-done` was pushed on the unmerged commit for about two minutes. From now on no command whose success matters is piped through `tail`, `head`, `grep`
   or the like without `set -o pipefail` (bash), or without checking `$LASTEXITCODE` (PowerShell) before the next step.
+  In Claude Code's Bash tool a top-level `set -euo pipefail` has no effect (tested: `set -e; false; echo x` prints x), so the steps run inside
+  `bash -euo pipefail -c '...'` or a script file, or are chained with `&&`.
 
 ## Complexity Tracking
 
