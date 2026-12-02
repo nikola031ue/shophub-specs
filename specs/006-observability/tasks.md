@@ -258,7 +258,14 @@ Paths are relative to the workspace; repositories are siblings of `shophub-specs
       objects weren't changed (their operator was stopped first), only their StatefulSets.
   - **Cleanup (2026-12-01, UTC)**: `swcvebov3s`, `sttp4h3amt` and `stgp6gi2bq` deleted through ShopHub by name, nothing left after 13.5, 5.9 and 6.1 s (control: 29, 23 and 23 objects before), also no volume.
     18 of 18 targets up, as 5 fewer copies; 15 minutes: 0 alerts in any state, 0 Discord messages, 0 restarts. Sessions and passwords removed from the PC. The owner `t024-live@example.test` stays (no delete endpoint).
-- [ ] T030 READMEs (shop, shophub, shop-operator, helm-charts, kube-state) via PRs; self-review of all 006 PRs with a findings table; plan.md "Deferred follow-ups"; status Implemented, PR and tag `spec-006-done` after the maintainer's OK
+  - **T030 (2026-12-02, UTC)**: README PRs merged (maintainer's approval): shop #14 `56e28c6`, shophub #20 `6520012`, shop-operator #17 `eea0c9a`, helm-charts #22 `b85dcbd`, kube-state #34 `2f94d7a`
+    (its title lacks the number: the merge was reported "already merged" on a repeated call). Self-review in plan.md; R-4 to R-10 as proposed (maintainer).
+    - **R-3 fixed** (maintainer): helm-charts #23 `fe5447c` (`shophub` 0.6.1; promtool: every TargetDown test with the new targets, 11 new tests; 3 of 3 deliberate breaks caught locally) and kube-state #35 `c42aeb7`.
+      Bring-up 00:47:45 to 00:48:57, only `shophub` upgraded, lowest 1.49 GB free (the gate was 2.81 at the start).
+    - Live: shop-operator at 0 from 00:49:15 (hand change; the rule was loaded only at 00:49:26, after the scale: my check printed "not loaded" and the script didn't stop on it). TargetDown pending for
+      `shop-operator` at 00:50:48, **firing at 00:55:46**; back to 1 at 00:55:57. TargetDown resolved 00:56:41, OperatorDown 00:57:13; 4 Discord messages (FIRING and RESOLVED of both), 0 failed, no other alert.
+      The messages' text in the channel was not looked at by Claude. The shops' part was not shown live (no shop exists any more): promtool only.
+- [x] T030 READMEs (shop, shophub, shop-operator, helm-charts, kube-state) via PRs; self-review of all 006 PRs with a findings table; plan.md "Deferred follow-ups"; status Implemented, PR and tag `spec-006-done` after the maintainer's OK
 
 ## Dependencies
 

@@ -125,7 +125,7 @@ No finding blocks the close; none is a security hole or a wrong number.
 |---|---|---|---|---|
 | R-1 | medium | kube-state `tempo` | No `GOMEMLIMIT`; heavy reading OOM-kills it (seen once) | deferred, above |
 | R-2 | medium | helm-charts `rules.yaml` | No rule for OOM kills or restarts | deferred, above |
-| R-3 | low | helm-charts `rules.yaml` | `TargetDown` leaves out shop-operator, ShopHub, shops, Prometheus and Alertmanager: if only the scraping of one breaks, its panels go empty without a message. Operator, ShopHub and shops being down is covered by other rules; Prometheus or Alertmanager being down alerts nobody (a watchdog is out of scope) | deferred |
+| R-3 | low | helm-charts `rules.yaml` | `TargetDown` left out shop-operator, ShopHub, shops, Prometheus and Alertmanager: if only the scraping of one broke, its panels went empty without a message | **fixed** (maintainer): helm-charts #23 `fe5447c` (`shophub` 0.6.1), kube-state #35 `c42aeb7`; shown live (tasks.md T030). Prometheus' and Alertmanager's own entries only catch a broken scrape: if Prometheus is down nothing is evaluated, if Alertmanager is down nothing is sent |
 | R-4 | low | shop, ShopHub `Tracing.cs` | The operator's `POST /internal/chain` is traced: 13,152 of the 13,172 traces listed for a day without visitors (99.8%). Leaving it out would cut Tempo's load | deferred; also helps R-1 |
 | R-5 | low | shophub logging | Request logging at Information, see above | deferred, above |
 | R-6 | low | shop-operator `wallet_controller.go` | "Wallet created/deleted" is written after the finalizer's update: a crash in between loses the event (never repeats it) | accepted, in the README |

@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-29
 
-**Status**: Draft
+**Status**: Implemented (2026-12-02, maintainer's OK; limits in "Validation")
 
 **Input**: User description: "Spec 006: observability for ShopHub. Scope, keep it minimal (solo
 developer, student project): metrics (kube-prometheus-stack: Prometheus + Grafana) of the operator,
@@ -322,7 +322,7 @@ ShopHub 0.5.0, operator 0.5.0 (chart 0.6.3), chart `shophub` 0.6.0.
 | SC-014 | deletion proven in CI for all three stores, 1 day confirmed on the cluster in all three. **Not observed live over 24 h** | – |
 
 Not observed live, covered by tests: ShopNotReady's own database check while the operator is down, a shop's log entry that
-leads to its trace. SC-001 was run on operator 0.4.2, SC-002, SC-003, SC-005 and SC-007 on operator 0.5.0 with older charts, the orders of
+leads to its trace, TargetDown for a shop (for the operator it was shown live after the self-review, tasks.md T030). SC-001 was run on operator 0.4.2, SC-002, SC-003, SC-005 and SC-007 on operator 0.5.0 with older charts, the orders of
 SC-006 on shop 0.4.0. Accepted limitations: order references in the access log, one address for all visitors, Grafana
 on all interfaces. Deferred items and the self-review's findings: plan.md "Deferred follow-ups".
 
