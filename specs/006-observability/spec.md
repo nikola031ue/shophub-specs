@@ -259,6 +259,7 @@ request, the database calls and the calls to other services.
   have a size limit, at which the oldest go first. The intake of logs and traces MUST be limited, so that a flood is cut off
   instead of filling the disk, and an alert MUST fire when the disk is nearly full (FR-016).
 - **FR-022**: Failure or absence of the monitoring MUST NOT affect ShopHub, shops, payments or the operator.
+  - *Amended 2026-12-02 (kube-state #40)*: `monitoring-grafana` is now a required Secret, so `bring-up.sh` stops before any release when it is missing instead of failing only the monitoring at the end (maintainer: every hand-made Secret is caught before a bring-up starts); a running monitoring's failure still affects nothing else.
 
 ### Key Entities
 
