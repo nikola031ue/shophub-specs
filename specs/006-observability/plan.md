@@ -157,8 +157,17 @@ Open item (cause unknown):
   - `land.sh` sets `set -euo pipefail` inside a script file, where it works (tested), so its merges are not affected. The one hidden failure there came from piping its output (above).
 - **Leftover test account** (2026-12-02): `t030-window@example.test`, registered through ShopHub's normal registration for the re-run of the
   24-hour window (007 T001), because `t024-live@example.test`'s password was deleted in 006's cleanup (it is not reset, so that account stays
-  too). Its generated password is only in `C:\Git\shophub-workspace\t030-window\` (not in git) and is deleted after 007 T024. Both accounts
-  remain in ShopHub's database.
+  too). Its generated password was only in `C:\Git\shophub-workspace\t030-window\` (not in git); that folder was deleted after the
+  window shops were deleted. Both accounts remain in ShopHub's database.
+- **SC-004 and SC-011 rest on the original window, whose exit code was never observed** (audit above). The re-run meant to replace it
+  (007 T001) was started and then **deliberately stopped for time** (maintainer, 2026-12-02), and its final check was not run.
+  - It started at **2026-12-02T08:37:56Z** with two shops: `sjw32pmpn6` (high, PostgreSQL) and `sfimfz7p7y` (standard, Redis). Free
+    memory at the start was 1.40 GB, below the 1.5 GB gate.
+  - It was stopped after **2.22 h** (10:51 UTC). Partial result, report and verdict both exit 0: 0 alerts firing or pending, 0 Discord
+    messages, monitoring memory max 1,274 MiB of 2,560, 0 restarts, 0 OOM kills, 266 of 266 samples, no Helm change. The lowest free
+    memory logged was 1.69 GB.
+  - 2.22 of 24 hours doesn't replace the original window. **Accepted known limitation** (maintainer).
+  - The two shops were then deleted through ShopHub. Read back: no Shop, no derived object, no volume left, and ShopHub lists none.
 
 ## Complexity Tracking
 
