@@ -73,13 +73,25 @@ one 007 PR. helm-charts gets three PRs (A, B, C) because of the shared versions 
       The `workflows` job calls a reusable workflow, so it can't have its own limit; the called job has 10 minutes.
     - Local run of the shared check over helm-charts' 5 workflow and action files: **0 findings**, actionlint included.
     - The S3 throwaway file (`on: workflow_dispatch`, valid for actionlint) gave exactly 3 findings locally, one per rule.
-- [ ] T005 Land helm-charts PR A:
+- [x] T005 Land helm-charts PR A:
   - Open it with title `ci: shared title and workflow checks (spec 007)`, and wait until every check is green, `workflows / check` with
     `findings: 0`.
   - Set the squash setting (data-model.md "Squash setting"; approval).
   - Add the required contexts `rbac-drift` and `title / check` (approval; research R8). `workflows / check` waits for T017.
   - Merge (approval).
   - Tag `v1.0.0` on the merge commit (approval) and record the commit.
+  - **Done (2026-12-02, UTC, maintainer's approval for all four steps after every check was green)**: PR #24
+    (`ci: shared title and workflow checks (spec 007)`, head `5db26b9`).
+    - Its checks were all green: `install`, `layout`, `lint`, `rbac-drift`, `template`, `version`, `title / check`, `workflows / check`
+      (`files checked: 5`, `findings: 0` in its log). `publish` and `verify-public` were skipped, as on every PR.
+    - (1) The squash setting moved from `COMMIT_OR_PR_TITLE` to `PR_TITLE`, with message `COMMIT_MESSAGES`.
+    - (2) The first call was malformed (`gh api` has no `-c`) and failed before any request; protection was read back unchanged. The retry
+      gave the contexts `layout`, `lint`, `template`, `version`, `install`, `rbac-drift`, `title / check` (strict). Linear history,
+      administrators and 0 approvals are unchanged.
+    - (3) Merged as `e09620a` "ci: shared title and workflow checks (spec 007) (#24)": the PR title. Main's CI was green, and `publish`
+      had nothing new to push.
+    - (4) Annotated tag **`v1.0.0`** (`8e72350`) → **`e09620a5c7914a46a408ddd89d0f02c822de25bb`**. Callers pin
+      `@e09620a5c7914a46a408ddd89d0f02c822de25bb # v1.0.0`.
 
 **Checkpoint**: the shared workflows exist at `v1.0.0`. Commit the spec progress.
 
@@ -178,7 +190,17 @@ one 007 PR. helm-charts gets three PRs (A, B, C) because of the shared versions 
   - Tag `shop` `v0.5.1` on its `main`.
   - Bump `helm-charts/charts/shophub-discord/Chart.yaml` to `0.3.1` and merge it.
   - Check that both pull anonymously. kube-state is not changed.
-- [ ] T024 006 track: at start + 24 h, run `scratchpad/win2.py check` as a script with its exit code recorded explicitly.
+- [ ] T024 006 track: at start + 24 h (2026-12-03T08:37:56Z, before Prometheus drops the window's first block), run
+  `bash -euo pipefail C:/Git/shophub-workspace/t030-window/window/final-window.sh`. The maintainer can run it too; it is scheduled in this
+  session for 2026-12-03 09:41 local.
+  - It runs 006's `win2.py check` report and then `final.py`'s verdict, and writes `window-final.txt` with both exit codes. Exit 0 =
+    VALID, 1 = INVALID, 2 = could not check.
+  - **Any restart, OOM kill or replaced pod in the window invalidates the run** (maintainer), as do any alert (firing or pending), any
+    Discord message, monitoring above 2.5 GB, missing samples, or a changed Helm release.
+  - Tested before use:
+    - a dry run on the first 0.19 h: VALID;
+    - a control over the R-3 test: INVALID (alerts, 4 messages, missing samples);
+    - a control over 12-01 19:00 onward: INVALID (Tempo's restart and its OOM kill).
   - Write the result and the exit code into `specs/006-observability/plan.md` "Retrospective notes", as the verified replacement for the
     unverified window checks, through its own PR (merge approval).
   - Delete the 2 shops from T001 (approval).
