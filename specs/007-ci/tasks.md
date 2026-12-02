@@ -5,8 +5,10 @@
 **Tests**: no new test suites. Each gate is proven live on GitHub by the quickstart scenarios S0 to S7, which are part of the tasks.
 
 **Standing rules for every task**:
-- Multi-step shell work runs inside `bash -euo pipefail -c '...'` or a script file, and each exit code is recorded. No command whose success
-  matters is piped through `tail`, `head` or `grep` without that.
+- **Every consequential command** (push, merge, tag, settings change, API write, cluster change) **runs on its own**: never piped,
+  never with `|| true`, never inside `$(...)` or an `echo`. **Its success is judged by reading the resulting state back** from GitHub or
+  the cluster, not from its output (maintainer, 2026-12-02; replaces the earlier list of patterns). Multi-step work still runs as a script
+  under `bash -euo pipefail`, so a failed step stops the rest, and exit codes are recorded.
 - Each merge, tag, release and GitHub settings change needs the maintainer's approval, separately.
 - Every caller pins the shared workflows as `@<40-character sha> # vX.Y.Z`, so that Dependabot can read the version (maintainer). "Show" means stop and wait.
 - Throwaway PRs are closed unmerged, and their branches are deleted by exact name.
@@ -144,11 +146,16 @@ one 007 PR. helm-charts gets three PRs (A, B, C) because of the shared versions 
 
 **Independent test**: quickstart S2, a title of `update stuff` is `BLOCKED`; after only the title is fixed, the check passes on the same commit.
 
-- [ ] T010 [P] [US2] Add `.github/workflows/pr-title.yaml` (job `title`, events `opened, edited, synchronize, reopened`, `permissions: {}`)
+- [x] T010 [P] [US2] Add `.github/workflows/pr-title.yaml` (job `title`, events `opened, edited, synchronize, reopened`, `permissions: {}`)
   calling `nikola031ue/helm-charts-spec/.github/workflows/reusable-pr-title.yaml@<v1.0.0 commit> # v1.0.0` to the `007-ci` branches of
   `kube-state/`, `shop/`, `shophub/` and `shop-operator/`. Open kube-state's 007 PR.
-- [ ] T011 [US2] Set the squash setting (data-model.md "Squash setting") in kube-state, shop, shophub and shop-operator, approval for each.
+  - **Done**: pinned `@e09620a5c7914a46a408ddd89d0f02c822de25bb # v1.0.0`, checked against tag `v1.0.0` on GitHub. Pushed branches read
+    back from GitHub: kube-state `72a2ce5`, shop `3af464e`, shophub `b68ba31`, shop-operator `0757bfa`. The local workflow check finds
+    nothing in the new file; kube-state's 11 findings are its unpinned actions (T013). kube-state's 007 PR is #36.
+- [x] T011 [US2] Set the squash setting (data-model.md "Squash setting") in kube-state, shop, shophub and shop-operator, approval for each.
   Then read it back from all five through the API: `PR_TITLE` in 5 of 5.
+  - **Done (maintainer's approval for all four)**: each changed from `COMMIT_OR_PR_TITLE` to `PR_TITLE` (message `COMMIT_MESSAGES`), each
+    read back with a separate request. All five read `PR_TITLE / COMMIT_MESSAGES`, squash only.
 - [ ] T012 [US2] Once `title / check` has reported on each 007 PR, add it as a required context in kube-state, shop, shophub and
   shop-operator (approval each).
   - Run quickstart S2 on a throwaway PR in shop: title `update stuff`, so `title / check` is red and the PR `BLOCKED`. Retitle it
