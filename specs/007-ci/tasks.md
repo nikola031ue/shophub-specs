@@ -180,22 +180,31 @@ one 007 PR. helm-charts gets three PRs (A, B, C) because of the shared versions 
 
 **Independent test**: quickstart S3, a forbidden workflow fails `workflows / check` with its three lines named. S0: 0 findings in 5 of 5.
 
-- [ ] T013 [P] [US3] In `kube-state/.github/workflows/validate.yaml`:
+- [x] T013 [P] [US3] In `kube-state/.github/workflows/validate.yaml`:
   - Pin its 11 action references (research R5).
   - Add `timeout-minutes` to every job (research R7).
   - Add job `workflows` calling the shared workflow check as `@<sha> # v1.0.0`.
 
   Also add `kube-state/.github/dependabot.yml` (research R6), and write the README's CI section from contracts/ci.md in `kube-state/README.md`.
-- [ ] T014 [P] [US3] In `shop/`, `shophub/` and `shop-operator/` `.github/workflows/ci.yaml`:
+  - **Done**: `535dc17`, read back from GitHub. 10 checkout references and 1 kind-action reference pinned. Limits: 10 min for each
+    job, 20 for `retention`, 25 for `e2e`. Job `workflows` pinned `@e09620a… # v1.0.0`; `dependabot.yml` added. README: the new checks and
+    the full context list in its protection command. Local workflow check: 0 findings.
+- [x] T014 [P] [US3] In `shop/`, `shophub/` and `shop-operator/` `.github/workflows/ci.yaml`:
   - Add `timeout-minutes` to `lint`, `test` and `release` (research R7).
   - Add job `workflows` calling the shared check as `@<sha> # v1.0.0`.
 
   Also add `.github/dependabot.yml` (research R6) and each `README.md`'s CI section from contracts/ci.md.
-- [ ] T015 [US3] Land helm-charts PR B:
+  - **Done**: shop `bf12a54`, shophub `25ca5d9`, shop-operator `b86372d`, read back from GitHub. Limits 10/10/15, job `workflows`,
+    `dependabot.yml` (checked in each commit), and a new README section "CI". Local workflow check: 0 findings in each.
+- [ ] T015 [US3] Land helm-charts PR B (**opened; merge and tag wait for approval**):
   - Move `pr-title.yaml` and the `workflows` job in `helm-charts/.github/workflows/` from the local paths to `@<sha> # v1.0.0`, and write
     the CI section of `helm-charts/README.md` from contracts/ci.md.
   - Merge (approval).
   - Tag `v1.0.1` on the merge commit (approval). The shared workflows are unchanged, so this is only the bot's test version (research R6).
+  - **Maintainer's addition**: helm-charts keeps the pinned callers and adds PR-only jobs `title-local` and `workflows-local`. These run
+    the branch's own copy of the shared workflows, so a change to them is tested on its own PR before it is tagged. They are not
+    required.
+  - **Opened**: branch `007-ci-b` from `main` `e09620a`, commit `c186150`, PR #25 (head read back). Local workflow check: 0 findings.
 - [ ] T016 [US3] Quickstart S0: collect `workflows / check` on helm-charts PR B and on the 007 PRs of kube-state, shop, shophub and
   shop-operator (`findings: N`, conclusion, run link). **Show the five results to the maintainer and wait.** If any N > 0, fix it in that
   repository's PR first.
