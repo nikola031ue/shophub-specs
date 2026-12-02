@@ -1,0 +1,188 @@
+# Tasks: CI (Requirements 5.1 and 5.2)
+
+**Input**: Design documents from `specs/007-ci/` (plan.md, spec.md, research.md, data-model.md, contracts/ci.md, quickstart.md)
+
+**Tests**: no new test suites. Each gate is proven live on GitHub by the quickstart scenarios S0 to S7, which are part of the tasks.
+
+**Standing rules for every task**:
+- Multi-step shell work runs inside `bash -euo pipefail -c '...'` or a script file, and each exit code is recorded. No command whose success
+  matters is piped through `tail`, `head` or `grep` without that.
+- Each merge, tag, release and GitHub settings change needs the maintainer's approval, separately. "Show" means stop and wait.
+- Throwaway PRs are closed unmerged, and their branches are deleted by exact name.
+- 007 never touches the cluster. Only T001 and T024 (the 006 re-run) do, and they ask first.
+
+## Format: `[ID] [P?] [Story] Description`
+
+- **[P]**: can run in parallel (different repositories or files, no dependency on an unfinished task)
+- **[Story]**: US1 image on PRs, US2 Conventional Commits, US3 trustworthy CI
+
+## Path Conventions
+
+Repositories sit side by side under `C:\Git\shophub-workspace\` (GitHub: `nikola031ue/<name>-spec`). Each gets one branch `007-ci` and
+one 007 PR. helm-charts gets three PRs (A, B, C) because of the shared versions (research R1, R6).
+
+---
+
+## Phase 1: Setup
+
+- [ ] T001 006 track, in parallel with 007: re-run the SC-004/SC-011 24-hour idle window.
+  - After the maintainer approves the cluster change, create the 2 shops SC-011 requires (one `high`/PostgreSQL, one `standard`/Redis,
+    as in 006 T024) through ShopHub's API.
+  - When both are Ready and no alert is pending, run `scratchpad/win2.py start` as a script with its exit code recorded. Its files go in
+    `scratchpad/t030w/`, so 006's evidence stays untouched.
+  - Schedule the final check at start + 24 h (T024). The memory gates apply: 1.5 GB free before starting.
+
+---
+
+## Phase 2: Foundational (shared workflows; blocks US2 and US3)
+
+- [ ] T002 Write `helm-charts/.github/workflows/reusable-pr-title.yaml` (`on: workflow_call`, one job `check`, `permissions: {}`, limit 5 min,
+  title passed through `env:`) implementing contracts/ci.md "Title rule" (research R2).
+- [ ] T003 [P] Write `helm-charts/.github/workflows/reusable-workflow-check.yaml` (`on: workflow_call`, one job `check`, limit 10 min).
+  - It checks out the calling repository with `persist-credentials: false`.
+  - It downloads actionlint 1.7.12 and verifies its SHA-256, which is written in the file.
+  - It implements contracts/ci.md "Workflow rules" and prints `findings: N` (research R3).
+- [ ] T004 In `helm-charts/.github/workflows/charts.yaml`:
+  - Pin its 10 action references to the commits in research R5, after confirming that `v4.4.0` is `11d5960…`, with `# vX.Y.Z` comments.
+  - Add `timeout-minutes` to every job (research R7).
+  - Add job `workflows` calling `./.github/workflows/reusable-workflow-check.yaml`.
+
+  Also add `helm-charts/.github/workflows/pr-title.yaml`, whose job `title` calls `./.github/workflows/reusable-pr-title.yaml` on
+  `opened, edited, synchronize, reopened`.
+- [ ] T005 Land helm-charts PR A:
+  - Open it with title `ci: shared title and workflow checks (spec 007)`, and wait until every check is green, `workflows / check` with
+    `findings: 0`.
+  - Set the squash setting (data-model.md "Squash setting"; approval).
+  - Add the required contexts `rbac-drift` and `title / check` (approval; research R8). `workflows / check` waits for T017.
+  - Merge (approval).
+  - Tag `v1.0.0` on the merge commit (approval) and record the commit.
+
+**Checkpoint**: the shared workflows exist at `v1.0.0`. Commit the spec progress.
+
+---
+
+## Phase 3: User Story 1 – a broken image is caught on the PR (P1) 🎯 MVP
+
+**Goal**: shop, ShopHub and shop-operator build their image on every PR, exactly as a release does, without pushing.
+
+**Independent test**: quickstart S1, a throwaway PR with a broken image recipe is `BLOCKED` in 3 of 3 repositories.
+
+- [ ] T006 [P] [US1] In `shop/.github/workflows/ci.yaml`, add job `image` per research R4 (the same buildx and build-push commits, context,
+  platforms and build-args as `release`; `push: false`, `VERSION=0.0.0`; `permissions: contents: read`; `timeout-minutes: 15`; PR only; no `needs`).
+- [ ] T007 [P] [US1] Same as T006 in `shophub/.github/workflows/ci.yaml`.
+- [ ] T008 [P] [US1] Same as T006 in `shop-operator/.github/workflows/ci.yaml`.
+- [ ] T009 [US1] Open the 007 PR in shop, shophub and shop-operator (title `ci: ... (spec 007)`).
+  - When `image` is green on a PR, add `image` as a required context in that repository (approval each).
+  - Then run quickstart S1 in each repository: a throwaway branch off `007-ci`, a broken `Dockerfile`, a PR to `main`. Expected: `image`
+    red, merge state `BLOCKED`, no new package version. Close the PR and delete the branch.
+  - Record the image job's durations, to set its final limit after 5 runs.
+
+**Checkpoint**: US1 proven (SC-001), before any 007 PR in these repositories is merged.
+
+---
+
+## Phase 4: User Story 2 – every commit on `main` follows Conventional Commits (P2)
+
+**Goal**: in all five repositories a squash merge lands with the PR title, and a title that isn't conventional blocks the merge.
+
+**Independent test**: quickstart S2, a title of `update stuff` is `BLOCKED`; after only the title is fixed, the check passes on the same commit.
+
+- [ ] T010 [P] [US2] Add `.github/workflows/pr-title.yaml` (job `title`, events `opened, edited, synchronize, reopened`, `permissions: {}`)
+  calling `nikola031ue/helm-charts-spec/.github/workflows/reusable-pr-title.yaml@<v1.0.0 commit> # v1.0.0` to the `007-ci` branches of
+  `kube-state/`, `shop/`, `shophub/` and `shop-operator/`. Open kube-state's 007 PR.
+- [ ] T011 [US2] Set the squash setting (data-model.md "Squash setting") in kube-state, shop, shophub and shop-operator, approval for each.
+  Then read it back from all five through the API: `PR_TITLE` in 5 of 5.
+- [ ] T012 [US2] Once `title / check` has reported on each 007 PR, add it as a required context in kube-state, shop, shophub and
+  shop-operator (approval each).
+  - Run quickstart S2 on a throwaway PR in shop: title `update stuff`, so `title / check` is red and the PR `BLOCKED`. Retitle it
+    `test: ...`, so the check passes on the same commit. Close the PR and delete the branch.
+
+**Checkpoint**: US2 proven (SC-002).
+
+---
+
+## Phase 5: User Story 3 – CI that stays trustworthy and off the local cluster (P3)
+
+**Goal**: every action pinned, every job time-limited and required, every workflow checked against the project's rules, update PRs from the bot.
+
+**Independent test**: quickstart S3, a forbidden workflow fails `workflows / check` with its three lines named. S0: 0 findings in 5 of 5.
+
+- [ ] T013 [P] [US3] In `kube-state/.github/workflows/validate.yaml`:
+  - Pin its 11 action references (research R5).
+  - Add `timeout-minutes` to every job (research R7).
+  - Add job `workflows` calling the shared workflow check at `v1.0.0`'s commit.
+
+  Also add `kube-state/.github/dependabot.yml` (research R6), and write the README's CI section from contracts/ci.md in `kube-state/README.md`.
+- [ ] T014 [P] [US3] In `shop/`, `shophub/` and `shop-operator/` `.github/workflows/ci.yaml`:
+  - Add `timeout-minutes` to `lint`, `test` and `release` (research R7).
+  - Add job `workflows` calling the shared check at `v1.0.0`'s commit.
+
+  Also add `.github/dependabot.yml` (research R6) and each `README.md`'s CI section from contracts/ci.md.
+- [ ] T015 [US3] Land helm-charts PR B:
+  - Move `pr-title.yaml` and the `workflows` job in `helm-charts/.github/workflows/` from the local paths to `v1.0.0`'s commit, and write
+    the CI section of `helm-charts/README.md` from contracts/ci.md.
+  - Merge (approval).
+  - Tag `v1.0.1` on the merge commit (approval). The shared workflows are unchanged, so this is only the bot's test version (research R6).
+- [ ] T016 [US3] Quickstart S0: collect `workflows / check` on helm-charts PR B and on the 007 PRs of kube-state, shop, shophub and
+  shop-operator (`findings: N`, conclusion, run link). **Show the five results to the maintainer and wait.** If any N > 0, fix it in that
+  repository's PR first.
+- [ ] T017 [US3] After the maintainer's OK on S0:
+  - Add `workflows / check` as a required context in all five repositories (approval each).
+  - Add `retention (loki)`, `retention (prometheus)` and `retention (tempo)` in kube-state (approval).
+- [ ] T018 [US3] Land the 007 PRs of kube-state, shop, shophub and shop-operator (approval each). Their `dependabot.yml` files land after
+  `v1.0.1` exists, as S7 needs.
+- [ ] T019 [US3] Run quickstart S3 on a throwaway PR in helm-charts.
+  - It adds a job with `if: false`, `runs-on: self-hosted`, a step reading `secrets.MADE_UP` and `uses: actions/checkout@v4`.
+  - Expected: `workflows / check` red, naming 3 lines.
+  - Close the PR and delete the branch.
+
+**Checkpoint**: US3 proven (SC-003, SC-004).
+
+---
+
+## Phase 6: Polish and close
+
+- [ ] T020 Land helm-charts PR C: `helm-charts/.github/dependabot.yml` (research R6), after `v1.0.1`. Merge (approval).
+- [ ] T021 Quickstart S7: in each of the five repositories, the bot opens a `ci(deps): ...` PR moving both shared workflows from `v1.0.0`'s
+  commit to `v1.0.1`'s, and every required check passes on it. Merge each (approval). If a repository gets none, report it and stop. The pin is
+  never moved by hand.
+- [ ] T022 Run quickstart S4 (settings, contexts, pins and time limits read back from all five; the same shared commit everywhere;
+  `workflows / check` green on `main`) and S5 (median of the last 5 successful PR runs per repository against research R9, at most 5 minutes
+  more). Set `image`'s final time limit from its runs (research R7) if it differs from 15.
+- [ ] T023 Quickstart S6, each step after approval:
+  - Tag `shop` `v0.5.1` on its `main`.
+  - Bump `helm-charts/charts/shophub-discord/Chart.yaml` to `0.3.1` and merge it.
+  - Check that both pull anonymously. kube-state is not changed.
+- [ ] T024 006 track: at start + 24 h, run `scratchpad/win2.py check` as a script with its exit code recorded explicitly.
+  - Write the result and the exit code into `specs/006-observability/plan.md` "Retrospective notes", as the verified replacement for the
+    unverified window checks, through its own PR (merge approval).
+  - Delete the 2 shops from T001 (approval).
+- [ ] T025 Self-review of all 007 PRs, recorded in `specs/007-ci/plan.md`.
+  - Tick the tasks and add a "Validation" table (SC-001 to SC-008) to `specs/007-ci/spec.md`, then set its status to Implemented.
+  - Open `007-ci` → `main` in shophub-specs, merge (approval), and tag `spec-007-done` on the merge commit (approval).
+
+---
+
+## Dependencies and execution order
+
+- **T001 → T024**: the 006 track runs alongside everything. Neither task blocks 007, and 007 never touches the cluster.
+- **Phase 2 (T002 to T005)** blocks US2 and US3 (the callers need `v1.0.0`). US1 (T006 to T009) needs only Phase 1 and can start at once.
+- **US2**: T010 → T011 → T012. T012 needs each repository's squash setting from T011.
+- **US3**: T013, T014 and T015 run in parallel, then T016 (stop for the maintainer) → T017 → T018. T019 can run any time after T005.
+- **T015 before T018 and T020**: `v1.0.1` must exist before any `dependabot.yml` lands (research R6).
+- **Polish**: T020 → T021. T022 needs T018 and T021. T023 needs T018 and T020. T025 is last.
+
+## Parallel opportunities
+
+- T002 and T003, two files in helm-charts.
+- T006, T007 and T008, three repositories.
+- T010, which covers 4 repositories with one file each.
+- T013, T014 and T015 (kube-state, the three application repositories, helm-charts).
+
+## Implementation strategy
+
+1. **MVP = US1** (T006 to T009): the one gap that can stop a release after a merge. It needs no shared workflow and can run before Phase 2.
+2. Then Phase 2 and US2: Conventional Commits are enforced everywhere.
+3. Then US3, with the S0 stop, then the bot (S7), the measurements, the release proofs and the close.
+
+25 tasks: 2 for the 006 track (T001, T024) and 23 for 007.
