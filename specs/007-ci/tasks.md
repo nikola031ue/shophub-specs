@@ -219,13 +219,26 @@ one 007 PR. helm-charts gets three PRs (A, B, C) because of the shared versions 
     - shop #15 `bf12a54`: 2 files, **findings: 0**, success ([run 46851897137](https://github.com/nikola031ue/shop-spec/actions/runs/46851897137/job/143358451500))
     - shophub #21 `25ca5d9`: 2 files, **findings: 0**, success ([run 46851906619](https://github.com/nikola031ue/shophub-spec/actions/runs/46851906619/job/143358484033))
     - shop-operator #18 `b86372d`: 2 files, **findings: 0**, success ([run 46851922038](https://github.com/nikola031ue/shop-operator-spec/actions/runs/46851922038/job/143358540645))
-- [ ] T017 [US3] After the maintainer's OK on S0 (**first part done; `retention` waits for approval**):
+- [x] T017 [US3] After the maintainer's OK on S0:
   - Add `workflows / check` as a required context in all five repositories (approval each).
   - Add `retention (loki)`, `retention (prometheus)` and `retention (tempo)` in kube-state (approval).
   - **`workflows / check` done** (maintainer's conditional pre-approval, condition met): added in helm-charts, kube-state, shop, shophub and
     shop-operator, each read back. The three `retention` contexts were not part of that approval and are not added yet.
-- [ ] T018 [US3] Land the 007 PRs of kube-state, shop, shophub and shop-operator (approval each). Their `dependabot.yml` files land after
+  - **`retention` done** (maintainer's approval): confirmed first on GitHub that `validate.yaml` has no `paths:`, `paths-ignore:` or
+    `branches-ignore:` (on `main` and on `007-ci`) and that the job has no `if:`, so it runs on every PR. `retention (loki)`,
+    `retention (prometheus)` and `retention (tempo)` were added to kube-state's required checks and read back (14 contexts).
+- [x] T018 [US3] Land the 007 PRs of kube-state, shop, shophub and shop-operator (approval each). Their `dependabot.yml` files land after
   `v1.0.1` exists, as S7 needs.
+  - **Freeze check before kube-state #36**: it changes only `.github/` and the README. The cluster has no Flux or Argo CRDs and no
+    CronJobs; all jobs run on GitHub's runners without secrets; no self-hosted runner is registered; no scheduled task on the PC runs
+    bring-up, helm or kubectl. CI runs `bring-up.sh` only against stubs or kind.
+  - **Done (maintainer's approval, each only on green)**: every PR was `CLEAN` on its checked head with every check green. Each was
+    merged, read back (commit title = PR title), and main's CI was green before the next:
+    - kube-state #36 → `626be8f`
+    - shop #15 → `19feacf`
+    - shophub #21 → `9cab7e0`
+    - shop-operator #18 → `dabb52d`
+    The cluster was not touched.
 - [ ] T019 [US3] Run quickstart S3 on a throwaway PR in helm-charts.
   - It adds `.github/workflows/throwaway-s3.yaml`, valid for actionlint, as in quickstart S3: `on: workflow_dispatch` (it never runs),
     one job with `runs-on: self-hosted`, `uses: actions/checkout@v4` and `secrets.MADE_UP`.
@@ -248,6 +261,15 @@ one 007 PR. helm-charts gets three PRs (A, B, C) because of the shared versions 
     `commit-message: prefix: ci, include: scope`, so titles start with `ci(deps):`. Locally the title rule passes
     `ci(deps): bump …` and `ci(deps): Bump …`, and fails the same title without the prefix (`Bump the actions group …`).
     helm-charts' file comes with PR C (T020).
+  - **First result (2026-12-02): S7 not met yet.** Each `dependabot.yml` started an update run as it landed, and each repository got one
+    bot PR: kube-state #37, shop #18, shophub #23, shop-operator #20, titled `ci(deps): Bump the actions group with N updates`. All
+    checks are green, `title / check` included.
+    - They move only third-party actions, several across a major version: checkout v4.4.0/v6.0.2 → v7.0.1, kind-action → v1.15.2,
+      docker actions → v7/v4, setup-go → v7.1.0. **None moves the shared workflows' pin.**
+    - Cause, from the bot's own log (kube-state run 46857902278): "Available release version/ref is 1.0.1 … Days since release: 0
+      (cooldown days 3) … All versions are in cooldown period, returning current version 1.0.0". The bot reads the version from the tag,
+      but a 3-day cooldown holds back versions younger than 3 days; `v1.0.1` was tagged at 09:46 UTC. No bot PR is merged; the next
+      step is the maintainer's decision.
 - [ ] T022 Run quickstart S4 (settings, contexts, pins and time limits read back from all five; the same shared commit everywhere;
   `workflows / check` green on `main`) and S5 (median of the last 5 successful PR runs per repository against research R9, at most 5 minutes
   more). Set `image`'s final time limit from its runs (research R7) if it differs from 15.
