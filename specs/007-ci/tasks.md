@@ -238,10 +238,16 @@ one 007 PR. helm-charts gets three PRs (A, B, C) because of the shared versions 
 
 ## Phase 6: Polish and close
 
-- [ ] T020 Land helm-charts PR C: `helm-charts/.github/dependabot.yml` (research R6), after `v1.0.1`. Merge (approval).
+- [ ] T020 Land helm-charts PR C: `helm-charts/.github/dependabot.yml` (research R6), after `v1.0.1`, with the same
+  `commit-message: prefix: ci, include: scope` as the other four. Merge (approval).
 - [ ] T021 Quickstart S7: in each of the five repositories, the bot opens a `ci(deps): ...` PR moving both shared workflows from `v1.0.0`'s
   commit to `v1.0.1`'s, and every required check passes on it. Merge each (approval). If a repository gets none, report it and stop. The pin is
   never moved by hand.
+  - **A bot PR counts as a success only if `title / check` is green on it** (maintainer).
+  - Checked on 2026-12-02 on GitHub: kube-state (on `main`), shop, shophub and shop-operator (on `007-ci`) all have
+    `commit-message: prefix: ci, include: scope`, so titles start with `ci(deps):`. Locally the title rule passes
+    `ci(deps): bump …` and `ci(deps): Bump …`, and fails the same title without the prefix (`Bump the actions group …`).
+    helm-charts' file comes with PR C (T020).
 - [ ] T022 Run quickstart S4 (settings, contexts, pins and time limits read back from all five; the same shared commit everywhere;
   `workflows / check` green on `main`) and S5 (median of the last 5 successful PR runs per repository against research R9, at most 5 minutes
   more). Set `image`'s final time limit from its runs (research R7) if it differs from 15.
