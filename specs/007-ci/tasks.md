@@ -11,6 +11,12 @@
 - Every caller pins the shared workflows as `@<40-character sha> # vX.Y.Z`, so that Dependabot can read the version (maintainer). "Show" means stop and wait.
 - Throwaway PRs are closed unmerged, and their branches are deleted by exact name.
 - 007 never touches the cluster. Only T001 and T024 (the 006 re-run) do, and they ask first.
+- **Freeze until the window's final check passes (2026-12-03 08:38 UTC)** (maintainer): no Helm upgrade, no kube-state apply, no pod
+  restart, nothing that touches the cluster. Checked on 2026-12-02 that no release can reach the running shops before then:
+  - the shops run `ghcr.io/nikola031ue/shop:0.5.0` with `IfNotPresent`, set by the operator's `shopImage.tag: "0.5.0"` in kube-state;
+  - every chart version is pinned in kube-state, for example the operator chart at `0.6.3`;
+  - Flux isn't installed (0 Flux CRDs), so nothing polls a registry, and charts change only through `bring-up.sh`, which is frozen;
+  - releases refuse to overwrite an existing version, so the `0.5.0` image can't change under the same tag.
 
 ## Format: `[ID] [P?] [Story] Description`
 
@@ -103,10 +109,13 @@ one 007 PR. helm-charts gets three PRs (A, B, C) because of the shared versions 
 
 **Independent test**: quickstart S1, a throwaway PR with a broken image recipe is `BLOCKED` in 3 of 3 repositories.
 
-- [ ] T006 [P] [US1] In `shop/.github/workflows/ci.yaml`, add job `image` per research R4 (the same buildx and build-push commits, context,
+- [x] T006 [P] [US1] In `shop/.github/workflows/ci.yaml`, add job `image` per research R4 (the same buildx and build-push commits, context,
   platforms and build-args as `release`; `push: false`, `VERSION=0.0.0`; `permissions: contents: read`; `timeout-minutes: 15`; PR only; no `needs`).
-- [ ] T007 [P] [US1] Same as T006 in `shophub/.github/workflows/ci.yaml`.
-- [ ] T008 [P] [US1] Same as T006 in `shop-operator/.github/workflows/ci.yaml`.
+  - **Done (T006 to T008)**: shop `2da55ba`, shophub `db810b5`, shop-operator `d2ca9fa`. shop-operator's release passes no build-args,
+    so its `image` job passes none either. Each file keeps its line endings, and the local workflow check gives 0 findings in all three.
+    The 007 PRs are shop #15, shophub #21 and shop-operator #18.
+- [x] T007 [P] [US1] Same as T006 in `shophub/.github/workflows/ci.yaml`.
+- [x] T008 [P] [US1] Same as T006 in `shop-operator/.github/workflows/ci.yaml`.
 - [ ] T009 [US1] Open the 007 PR in shop, shophub and shop-operator (title `ci: ... (spec 007)`).
   - When `image` is green on a PR, add `image` as a required context in that repository (approval each).
   - Then run quickstart S1 in each repository: a throwaway branch off `007-ci`, a broken `Dockerfile`, a PR to `main`. Expected: `image`
@@ -186,10 +195,6 @@ one 007 PR. helm-charts gets three PRs (A, B, C) because of the shared versions 
 - [ ] T022 Run quickstart S4 (settings, contexts, pins and time limits read back from all five; the same shared commit everywhere;
   `workflows / check` green on `main`) and S5 (median of the last 5 successful PR runs per repository against research R9, at most 5 minutes
   more). Set `image`'s final time limit from its runs (research R7) if it differs from 15.
-- [ ] T023 Quickstart S6, each step after approval:
-  - Tag `shop` `v0.5.1` on its `main`.
-  - Bump `helm-charts/charts/shophub-discord/Chart.yaml` to `0.3.1` and merge it.
-  - Check that both pull anonymously. kube-state is not changed.
 - [ ] T024 006 track: at start + 24 h (2026-12-03T08:37:56Z, before Prometheus drops the window's first block), run
   `bash -euo pipefail C:/Git/shophub-workspace/t030-window/window/final-window.sh`. The maintainer can run it too; it is scheduled in this
   session for 2026-12-03 09:41 local.
@@ -204,6 +209,10 @@ one 007 PR. helm-charts gets three PRs (A, B, C) because of the shared versions 
   - Write the result and the exit code into `specs/006-observability/plan.md` "Retrospective notes", as the verified replacement for the
     unverified window checks, through its own PR (merge approval).
   - Delete the 2 shops from T001 (approval).
+- [ ] T023 Quickstart S6, **only after T024's final check is VALID** (freeze, maintainer), each step after approval:
+  - Tag `shop` `v0.5.1` on its `main`.
+  - Bump `helm-charts/charts/shophub-discord/Chart.yaml` to `0.3.1` and merge it.
+  - Check that both pull anonymously. kube-state is not changed.
 - [ ] T025 Self-review of all 007 PRs, recorded in `specs/007-ci/plan.md`.
   - Tick the tasks and add a "Validation" table (SC-001 to SC-008) to `specs/007-ci/spec.md`, then set its status to Implemented.
   - Open `007-ci` → `main` in shophub-specs, merge (approval), and tag `spec-007-done` on the merge commit (approval).
@@ -217,7 +226,8 @@ one 007 PR. helm-charts gets three PRs (A, B, C) because of the shared versions 
 - **US2**: T010 → T011 → T012. T012 needs each repository's squash setting from T011.
 - **US3**: T013, T014 and T015 run in parallel, then T016 (stop for the maintainer) → T017 → T018. T019 can run any time after T005.
 - **T015 before T018 and T020**: `v1.0.1` must exist before any `dependabot.yml` lands (research R6).
-- **Polish**: T020 → T021. T022 needs T018 and T021. T023 needs T018 and T020. T025 is last.
+- **Polish**: T020 → T021. T022 needs T018 and T021. **T023 needs T024's VALID result** (freeze until 2026-12-03 08:38 UTC), plus T018
+  and T020. T025 is last.
 
 ## Parallel opportunities
 
