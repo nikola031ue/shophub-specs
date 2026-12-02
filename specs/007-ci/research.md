@@ -34,10 +34,11 @@ All facts read from GitHub on 2026-12-02, read-only. No open questions remain.
   whole CI.
 - **Check**: one job, `bash` only, with the title passed through `env:`, never written into the script (no injection through the title).
   It passes when the title matches either of these:
-  - `^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-z0-9._/-]+\))?!?: \S`
+  - `^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([[:lower:][:digit:]._/-]+\))?!?: [^[:space:]]`
   - `^Revert ".+"$` (GitHub's default revert title)
 
   On a failure it prints the title and both patterns.
+  The patterns use POSIX classes, not `[a-z]`: in some locales `[a-z]` also matches capitals (seen in T002's local test).
 - **Alternatives**: a third-party title action (one more dependency to pin and trust, for a single regular expression); commitlint (Node, a
   configuration file in each repository, and it checks commits, which the setting makes unnecessary).
 

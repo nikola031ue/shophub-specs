@@ -36,7 +36,7 @@ one 007 PR. helm-charts gets three PRs (A, B, C) because of the shared versions 
 
 ## Phase 2: Foundational (shared workflows; blocks US2 and US3)
 
-- [ ] T002 Write `helm-charts/.github/workflows/reusable-pr-title.yaml` (`on: workflow_call`, one job `check`, `permissions: {}`, limit 5 min,
+- [x] T002 Write `helm-charts/.github/workflows/reusable-pr-title.yaml` (`on: workflow_call`, one job `check`, `permissions: {}`, limit 5 min,
   title passed through `env:`) implementing contracts/ci.md "Title rule" (research R2).
 - [ ] T003 [P] Write `helm-charts/.github/workflows/reusable-workflow-check.yaml` (`on: workflow_call`, one job `check`, limit 10 min).
   - It checks out the calling repository with `persist-credentials: false`.

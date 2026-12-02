@@ -23,7 +23,7 @@ The source of truth for jobs, triggers, time limits and required checks. Each re
 
 Passes if the PR title matches either of these:
 
-- `^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-z0-9._/-]+\))?!?: \S`
+- `^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([[:lower:][:digit:]._/-]+\))?!?: [^[:space:]]`
 - `^Revert ".+"$`
 
 Only the PR title is checked.
