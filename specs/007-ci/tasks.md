@@ -116,11 +116,23 @@ one 007 PR. helm-charts gets three PRs (A, B, C) because of the shared versions 
     The 007 PRs are shop #15, shophub #21 and shop-operator #18.
 - [x] T007 [P] [US1] Same as T006 in `shophub/.github/workflows/ci.yaml`.
 - [x] T008 [P] [US1] Same as T006 in `shop-operator/.github/workflows/ci.yaml`.
-- [ ] T009 [US1] Open the 007 PR in shop, shophub and shop-operator (title `ci: ... (spec 007)`).
+- [x] T009 [US1] Open the 007 PR in shop, shophub and shop-operator (title `ci: ... (spec 007)`).
   - When `image` is green on a PR, add `image` as a required context in that repository (approval each).
   - Then run quickstart S1 in each repository: a throwaway branch off `007-ci`, a broken `Dockerfile`, a PR to `main`. Expected: `image`
     red, merge state `BLOCKED`, no new package version. Close the PR and delete the branch.
   - Record the image job's durations, to set its final limit after 5 runs.
+  - **Done (2026-12-02, UTC; the maintainer approved requiring `image` in each repository once its 007 PR was green and the broken image
+    was shown)**:
+    - 007 PRs green: shop #15, shophub #21 and shop-operator #18 (`image` 46 s, 48 s and 1 min 50 s; `lint` and `test` green).
+    - Throwaways shop #16, shophub #22 and shop-operator #19: `image` red with "dockerfile parse error … unknown instruction:
+      THIS_IS_NOT_A_DOCKERFILE_INSTRUCTION", `lint` and `test` green. GitHub showed them as `UNSTABLE`, because a failing check that isn't
+      required doesn't block. So in each repository: `image` was added to the required checks (`lint,test` → `lint,test,image`, strict),
+      the throwaway turned **`BLOCKED`**, and the 007 PR stayed `CLEAN`. **3 of 3 (SC-001).**
+    - Throwaways closed unmerged; `throwaway-007-image` deleted on GitHub and locally. GHCR's tags are unchanged (the newest is `0.5.0`),
+      read anonymously, because `gh` lacks `read:packages`.
+    - Found on the way: `git push … | grep -v … || true` in the throwaway script could have hidden a failed push. All three branches were
+      checked on GitHub afterwards. A failing `$(…)` inside an `echo` doesn't stop a `bash -e` script either (the 403 above); both are
+      now in the standing rule.
 
 **Checkpoint**: US1 proven (SC-001), before any 007 PR in these repositories is merged.
 
