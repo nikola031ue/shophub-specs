@@ -5,6 +5,13 @@ branches deleted, by their exact names.
 
 Prerequisites: `gh` signed in as the maintainer. Phases 1 to 3 of the plan are merged, and each required context has been added after approval.
 
+## S0 The workflow check finds nothing in the existing workflows (before it becomes required anywhere)
+
+Each repository's 007 PR (helm-charts PR B, kube-state, shop, shophub, shop-operator) runs `workflows / check` over all of its branch's
+workflows. Collect the five results: `findings: 0`, conclusion `success`, and the run link.
+
+Pass: 0 findings in 5 of 5. Show them to the maintainer before asking to make the check required in any repository.
+
 ## S1 A broken image recipe blocks the PR (SC-001, US1)
 
 In each of shop, shophub and shop-operator:
@@ -45,6 +52,17 @@ Read-only, for each of the five repositories:
 
 Take the median duration of the last 5 successful PR runs per repository and compare it with the baseline in research R9. Pass: at most
 5 more minutes in each.
+
+## S7 The update bot moves the shared workflows' pin (FR-006, maintainer's addition)
+
+Setup: all five callers pin `v1.0.0`; `v1.0.1` is tagged in helm-charts-spec (approval); then each repository's `dependabot.yml` lands
+(research R6).
+
+Expected: in each of the five, within an hour of its `dependabot.yml` landing, a bot PR titled `ci(deps): ...` moves both shared workflows
+from `v1.0.0`'s commit to `v1.0.1`'s and updates the comment. `title / check` and all other required checks pass on it. Merge each after
+approval.
+
+Pass: 5 of 5. Otherwise, report which repositories got no PR and let the maintainer decide. Pins are not moved by hand.
 
 ## S6 Releases still work (SC-006, needs approval)
 

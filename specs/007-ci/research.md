@@ -8,8 +8,12 @@ All facts read from GitHub on 2026-12-02, read-only. No open questions remain.
   `reusable-workflow-check.yaml` (FR-008). All five repositories call them as
   `nikola031ue/helm-charts-spec/.github/workflows/<file>@<40-character commit>`, all with the same commit. helm-charts calls them the same way,
   not by a local path, so that it runs the same pinned version as the others (spec US2 scenario 5).
-- **Bootstrapping**: the helm-charts PR that adds the workflows calls them by local path, because no commit on `main` holds them yet. After
-  its merge, every repository, helm-charts included, moves to the merge commit. Moving to a newer version later is a PR in each repository.
+- **Bootstrapping**: the helm-charts PR that adds the workflows calls them by local path, because no commit on `main` holds them yet. Its
+  merge commit is tagged `v1.0.0` (approval), and every repository, helm-charts included, pins that commit. Later versions reach each
+  repository through the update bot's PR (R6).
+- **The workflow check becomes required only after it reports 0 findings in all five repositories** (maintainer, 2026-12-02). It runs as a
+  non-required check on each repository's 007 PR over all of that branch's workflows, and the five results (finding count, conclusion, run
+  link) are shown to the maintainer first. The `title / check` context is not held back by this.
 - **Rationale**: the repository is public, so other repositories may call its workflows. It already has CI, so a change to a shared check
   goes through a reviewed PR with checks. No new repository is needed. Its layout check allows only `charts/` as a visible top-level directory,
   and `.github/` is hidden, so Principle I holds.
@@ -51,6 +55,7 @@ All facts read from GitHub on 2026-12-02, read-only. No open questions remain.
      - every `uses:` must be a local `./` path, a `docker://` image by `@sha256:`, or end in `@` followed by 40 hex characters;
      - the rules above cover FR-011. With only GitHub's runners and only `GITHUB_TOKEN`, a job has no credential for, and no network path
        to, the maintainer's cluster (Docker Desktop's API listens on the PC itself).
+  5. Print `findings: N` at the end and exit non-zero when N > 0. N is the actionlint errors plus the rule violations.
 - **Not a text match on `docker-desktop`**: kube-state's `e2e` renames its throwaway cluster's context to `docker-desktop`, because
   `bring-up.sh` expects that name. That is legitimate and must not fail.
 - **The rules stay inline** in the reusable workflow, about 30 lines. A called workflow can't reliably learn its own commit to fetch a
@@ -86,8 +91,20 @@ checkout v6 as in the application repositories, come later as update PRs.
 
 - **Decision**: `.github/dependabot.yml` in each repository with ecosystem `github-actions`, directory `/`, schedule `monthly`, one group
   for all actions, and `commit-message: prefix: ci, include: scope`, which gives titles like `ci(deps): bump the actions group ...` that pass
-  R2. The shared workflows in helm-charts-spec are ignored by name, because they are moved by hand (R1). The composite actions in
-  `.github/actions/setup-tools` contain no `uses:`, so they need no entry.
+  R2. The composite actions in `.github/actions/setup-tools` contain no `uses:`, so they need no entry.
+- **The bot also moves the shared workflows' pin in every caller** (maintainer, 2026-12-02). Dependabot updates reusable workflows referenced
+  by commit ([GitHub changelog, 2023-03-13](https://github.blog/changelog/2023-03-13-dependabot-updates-support-reusable-workflows-for-github-actions/)).
+  Whether it can do this without a version tag is not documented, so the shared workflows get **SemVer tags in helm-charts-spec** (`v1.0.0`,
+  `v1.0.1`, …). Callers pin the tag's commit with a `# vX.Y.Z` comment, as for every other action. helm-charts-spec's existing tags
+  (`spec-00N-done`) aren't versions, and chart publishing doesn't read git tags, so they don't interfere. Each tag is pushed only after the
+  maintainer approves it.
+- **Live confirmation** (quickstart S7): all five callers pin `v1.0.0`. Then `v1.0.1` is tagged in helm-charts-spec, on a commit with
+  the same shared workflows, before the repositories' `dependabot.yml` files land. A new or changed `dependabot.yml` on `main` starts an
+  update run at once, so each of the five should get a bump PR from `v1.0.0` to `v1.0.1`.
+  - helm-charts' own `dependabot.yml` lands in its phase 4 PR, after the tag.
+  - The bump PRs are merged after approval, which also proves that a bot PR passes every required check.
+  - If the bot doesn't open them in all five, the result is reported and the maintainer decides. The pin is never moved by hand to make it
+    look as if the bot did it.
 - Version updates run from the file alone in public repositories, so no secret and no token are needed. A bot's PR gets a read-only token,
   which is enough because no PR job publishes.
 - **Out of scope**: updates for NuGet, npm, Go modules and base images.

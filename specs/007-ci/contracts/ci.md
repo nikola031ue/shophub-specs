@@ -15,7 +15,8 @@ The source of truth for jobs, triggers, time limits and required checks. Each re
 | *Workflow check* | job `workflows` in the main workflow calls `.../reusable-workflow-check.yaml@<commit>`; context **`workflows / check`**; every PR; limit 10 min |
 | *Shared commit* | the same `<commit>` in all five repositories |
 | *Squash title* | `PR_TITLE` (message `COMMIT_MESSAGES`); merges never set their own title |
-| *Updates* | `.github/dependabot.yml`: `github-actions`, monthly, one group, prefix `ci` with scope; helm-charts-spec's shared workflows ignored |
+| *Updates* | `.github/dependabot.yml`: `github-actions`, monthly, one group, prefix `ci` with scope; it also moves the shared workflows' pin |
+| *Shared versions* | SemVer tags `vX.Y.Z` in helm-charts-spec, each approved; callers pin the tag's commit with a `# vX.Y.Z` comment |
 | Protection (unchanged) | required checks strict, linear history, administrators included, 0 approvals (D-1), squash only, branches deleted after merge |
 
 ## Title rule

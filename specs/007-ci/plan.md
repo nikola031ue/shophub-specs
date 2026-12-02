@@ -95,12 +95,19 @@ each repository's README.md                  # CI section matches contracts/ci.m
 
 | Phase | What | Proof | Settings changes (each approved) | ~Tasks |
 |---|---|---|---|---|
-| **1 Shared checks** | helm-charts PR A: both reusable workflows (callers by local path), pinned actions, time limits, Dependabot | its PR is green; a throwaway PR fails the workflow check (S3) | squash title in helm-charts; contexts `rbac-drift`, `title / check`, `workflows / check` | 5 |
-| **2 Callers** | helm-charts PR B (move to A's merge commit); kube-state PR (callers, pins, time limits, Dependabot) | both green; the same commit in both | squash title in kube-state; its 5 contexts | 3 |
-| **3 Image on PRs** | shop, shophub, shop-operator PRs: `image` job, callers, time limits, Dependabot | 3 throwaway PRs blocked by a broken image recipe (S1); the title check failing, then passing, in shop (S2) | squash title and 3 contexts in each | 6 |
-| **4 Close** | contract and READMEs, SC-005 measurement, the two proof releases (R10), the self-review, the spec's status | S4 to S6 | none (tags and releases approved separately) | 5 |
+| **1 Shared checks** | helm-charts PR A: both reusable workflows (callers by local path), pinned actions, time limits; tag `v1.0.0` | its PR is green; a throwaway PR fails the workflow check (S3) | squash title in helm-charts; contexts `rbac-drift`, `title / check` | 5 |
+| **2 Callers** | helm-charts PR B (pin `v1.0.0`), then tag `v1.0.1`; kube-state PR (callers, pins, time limits, Dependabot) | both green; the same commit in both | squash title in kube-state; `retention` ×3, `title / check` | 3 |
+| **3 Image on PRs** | shop, shophub, shop-operator PRs: `image` job, callers, time limits, Dependabot; then S0 and `workflows / check` required in all five | 3 throwaway PRs blocked by a broken image recipe (S1); the title check failing, then passing, in shop (S2); 0 findings in 5 of 5 (S0) | squash title, `image`, `title / check` in each; then `workflows / check` in all five | 7 |
+| **4 Close** | helm-charts Dependabot; the bot's bump PRs (S7); contract and READMEs; SC-005 measurement; the two proof releases (R10); self-review; the spec's status | S4 to S7 | none (tags and releases approved separately) | 6 |
 
 Each phase works without the later ones. The squash setting is changed in a repository before its title check becomes required.
+
+Maintainer's additions (2026-12-02):
+
+- **`workflows / check` becomes required in no repository until it reports 0 findings in all five** (quickstart S0). It runs as a
+  non-required check on the five 007 PRs first, and the results are shown before the first request to make it required.
+- **The update bot moves the shared workflows' pin in every caller.** The shared workflows get SemVer tags in helm-charts-spec (each
+  approved), and the move from `v1.0.0` to `v1.0.1` is confirmed live in all five (research R6, quickstart S7).
 
 ## Complexity Tracking
 

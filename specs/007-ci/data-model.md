@@ -13,6 +13,7 @@ No application data. The "entities" are GitHub settings and workflow files. Thei
 
 ## States
 
-- **Shared commit**: A (bootstrap, local path in helm-charts only) → A merged → all five pinned to A's merge commit → a later version
-  B arrives in each repository through its own PR, never all at once.
+- **Shared version**: A (bootstrap, local path in helm-charts only) → A merged and tagged `v1.0.0` → all five pinned to it → `v1.0.1`
+  tagged → the update bot opens a bump PR in each of the five → each is merged after approval. A version never reaches all five at once.
 - **New required context**: job added in a PR → it reports once → the maintainer approves → it is added to protection → the PR is merged.
+  For `workflows / check` there is one more step before approval: 0 findings in all five repositories, shown to the maintainer.
