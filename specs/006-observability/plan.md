@@ -155,6 +155,10 @@ Open item (cause unknown):
     Verified afterwards on GitHub: the deleted tag pointed to PR #7's head `a7ffccf`; PR #7 is merged as `fe816f2` with the same tree (`fb96fb7`); `spec-006-done` points to
     `fe816f2`; the branch `006-observability` is gone.
   - `land.sh` sets `set -euo pipefail` inside a script file, where it works (tested), so its merges are not affected. The one hidden failure there came from piping its output (above).
+- **Leftover test account** (2026-12-02): `t030-window@example.test`, registered through ShopHub's normal registration for the re-run of the
+  24-hour window (007 T001), because `t024-live@example.test`'s password was deleted in 006's cleanup (it is not reset, so that account stays
+  too). Its generated password is only in `C:\Git\shophub-workspace	030-window\` (not in git) and is deleted after 007 T024. Both accounts
+  remain in ShopHub's database.
 
 ## Complexity Tracking
 
